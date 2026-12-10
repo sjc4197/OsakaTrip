@@ -384,7 +384,7 @@ body.dragging,body.dragging .card,body.dragging .grip{cursor:grabbing}
 .fr{display:flex;gap:10px}
 .fd{flex:1;min-width:0;margin-bottom:11px}
 .fd>label{display:block;font-size:11px;font-weight:800;color:var(--text-3);margin-bottom:4px}
-.fd input[type=text],.fd input[type=time],.fd select,.fd textarea{width:100%;font-family:inherit;font-size:13.5px;
+.fd input[type=text],.fd input[type=password],.fd input[type=time],.fd select,.fd textarea{width:100%;font-family:inherit;font-size:13.5px;
   padding:9px 11px;border-radius:11px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text);
   outline:none;transition:border-color .2s}
 .fd input:focus,.fd select:focus,.fd textarea:focus{border-color:var(--day)}
@@ -444,6 +444,11 @@ a.lrow:hover{border-color:var(--day)}
 .fh{font-size:11.5px;color:var(--text-3);line-height:1.6;margin-top:6px}
 .fh.ok{color:var(--teal);font-weight:700}
 .fh.err{color:var(--red);font-weight:700}
+/* 잠금(보기 전용) : 비밀번호로 풀기 전에는 편집 도구를 감춤 */
+body.locked .grip,body.locked .chap .eb,body.locked .tl .add,body.locked .sfoot,body.locked .sbar,
+body.locked #btnOpt,body.locked #btnReset,body.locked #btnExp,body.locked .addbox,body.locked .stop .act,
+body.locked #pbar{display:none!important}
+body.locked .card{cursor:default}
 .stop .nm .evl{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:inherit;
   font-size:10.5px;font-weight:700;color:var(--text-2);background:transparent;border:none;padding:1px 0;cursor:pointer;text-align:left}
 .stop .nm .evl:hover{color:var(--c,var(--day));text-decoration:underline}
@@ -509,7 +514,7 @@ footer p{font-size:12px;color:var(--text-3)}
   .mdl-box{padding:18px}
   .sbar{bottom:126px}
   .sbar-in{padding-left:14px;font-size:12px}
-  .fd input[type=text],.fd input[type=time],.fd select,.fd textarea{font-size:16px}
+  .fd input[type=text],.fd input[type=password],.fd input[type=time],.fd select,.fd textarea{font-size:16px}
 }
 @media (min-width:761px){.step .sh{display:none}}
 @media (prefers-reduced-motion:reduce){
@@ -525,7 +530,7 @@ footer p{font-size:12px;color:var(--text-3)}
 }
 </style>
 </head>
-<body>
+<body class="locked">
 <div class="bg"></div><div class="orb a"></div><div class="orb b"></div><div class="orb c"></div><div class="grain"></div>
 
 <header class="nav">
@@ -544,6 +549,7 @@ footer p{font-size:12px;color:var(--text-3)}
       <button class="step" data-go="6"><span class="lbl">지도</span><span class="sh">지도</span></button>
       <button class="step" data-go="7"><span class="lbl">준비물</span><span class="sh">준비</span></button>
     </nav>
+    <button class="ibtn" id="lock" title="편집 잠금 풀기 (비밀번호)">🔒</button>
     <button class="ibtn" id="theme" title="테마 전환">🌙</button>
   </div>
   <div class="bar" id="bar"></div>
@@ -1113,7 +1119,7 @@ footer p{font-size:12px;color:var(--text-3)}
 
   <footer>
     <div class="jp">道中ご無事に</div>
-    <p>등록·순서·체크 상태는 이 브라우저에 저장됩니다</p>
+    <p>일정·장소는 함께 보는 내용이고, 완료 체크는 이 브라우저에만 저장됩니다</p>
   </footer>
 </section>
 
@@ -1282,8 +1288,8 @@ footer p{font-size:12px;color:var(--text-3)}
     ring.querySelector('.pct').textContent = pct+'%';
   }
   /* ---- 일정 추가 · 수정 · 삭제 · 순서 변경 ----
-     HTML에 적힌 일정을 데이터로 읽어 다시 그립니다. 고친 날짜만 localStorage(os1-sched-d{일})에 저장되고,
-     저장된 날짜는 HTML 대신 저장본을 씁니다. 굵은 글씨는 **이렇게** 적습니다.
+     HTML에 적힌 일정을 데이터로 읽어 다시 그립니다. 고친 날짜는 localStorage(os1-sched-d{일})에 저장되고
+     공유 DB에도 올라갑니다(맨 아래 '공유 저장'). 저장된 날짜는 HTML 대신 저장본을 씁니다. 굵은 글씨는 **이렇게** 적습니다.
      순서는 카드를 끌어서 바꾸며, 바꾼 순서는 초안(draft)으로만 있다가 [저장]을 눌러야 반영됩니다.
      [기본값으로 되돌리기]는 그날 일정을 HTML 원본으로 되돌립니다. */
   /* 카테고리 : [키, 이름, 아이콘, 태그 색]. 일정 아이콘은 카테고리로만 정해집니다 */
@@ -1306,6 +1312,8 @@ footer p{font-size:12px;color:var(--text-3)}
   }
   function clone(o){return JSON.parse(JSON.stringify(o));}
   function view(d){return draft[d]||sched[d];}
+  function locked(){return document.body.classList.contains('locked');}      /* 잠금 = 보기 전용 */
+  function share(k){ if(window.__fkSync) window.__fkSync.mark(k); }          /* 공유 DB에 올릴 항목으로 표시 */
   function catOf(k){for(var i=0;i<CATS.length;i++) if(CATS[i][0]===k) return CATS[i]; return null;}
   function cat(k){return catOf(k)||CATS[4];}
   /* 태그 글자가 카테고리 이름 그대로면(예전 분류 이름 포함) 카테고리를 바꿀 때 같이 바꿈 */
@@ -1363,7 +1371,7 @@ footer p{font-size:12px;color:var(--text-3)}
 
   function isDone(id){try{return localStorage.getItem('os1-'+id)==='1';}catch(e){return false;}}
   function setDone(id,v){try{localStorage.setItem('os1-'+id,v?'1':'0');}catch(e){}}
-  function saveDay(d){custom[d]=true; try{localStorage.setItem('os1-sched-d'+d,JSON.stringify(sched[d]));}catch(e){}}
+  function saveDay(d){custom[d]=true; try{localStorage.setItem('os1-sched-d'+d,JSON.stringify(sched[d]));}catch(e){} share('d'+d);}
   function loadDay(d){
     try{
       var s=JSON.parse(localStorage.getItem('os1-sched-d'+d));
@@ -1417,7 +1425,7 @@ footer p{font-size:12px;color:var(--text-3)}
       });
       h+='<li class="add"><button class="addev" data-add="'+ci+'">＋ 일정 추가</button></li></ul>';
     });
-    h+='<div class="sfoot"><button class="btn s sm" data-export title="일정·장소 전체를 trip-data.js 파일로 저장">⬇ 내보내기</button>'+
+    h+='<div class="sfoot"><button class="btn s sm" data-export title="일정·장소 전체를 trip-data.js 파일로 백업">⬇ 내보내기</button>'+
        '<button class="btn s sm" data-reset'+(custom[d]||draft[d]?'':' disabled')+'>↺ 기본값으로 되돌리기</button></div>';
     if(draft[d]) h+='<div class="sbar"><div class="sbar-in"><span>순서를 바꿨습니다 · 아직 저장 전</span>'+
       '<button class="btn s sm" data-ocancel>취소</button><button class="btn p sm" data-osave>저장</button></div></div>';
@@ -1472,6 +1480,7 @@ footer p{font-size:12px;color:var(--text-3)}
     var b=pseq(d);
     sched[d]=clone(defs[d]); draft[d]=null; custom[d]=false;
     try{localStorage.removeItem('os1-sched-d'+d);}catch(e){}
+    share('d'+d);
     syncMap(d,b);
     if(window.__fkMap) window.__fkMap.prune();
     draw(d);
@@ -1482,7 +1491,7 @@ footer p{font-size:12px;color:var(--text-3)}
      놓으면 화면 순서만 바뀌고(draft), [저장]을 눌러야 반영됩니다. */
   var drag=null, dragLock=false;
   function dragDown(d,e){
-    if(drag || e.button!==0) return;
+    if(drag || e.button!==0 || locked()) return;
     var t=e.target, li=t.closest('.ev');
     if(!li || !t.closest('.card') || t.closest('button,a')) return;
     if(e.pointerType!=='mouse' && !t.closest('.grip')) return;
@@ -1732,28 +1741,8 @@ footer p{font-size:12px;color:var(--text-3)}
     mdl.classList.add('on');
   }
 
-  /* ---- 배포본(푸시된 내용)이 바뀌면 이 브라우저의 예전 수정본을 버림 ----
-     배포본 표식 : trip-data.js 가 있으면 그 v, 없으면 HTML에 적힌 일정의 해시.
-     os1-pubv = 마지막으로 본 표식, os1-expv = 이 브라우저에서 내보낸 버전(그게 올라온 것이면 수정본을 그대로 둠).
-     완료 체크는 지우지 않습니다. */
+  /* trip-data.js = 공유 DB에 연결되지 않고 이 기기에 받아 둔 내용도 없을 때 보이는 예비본 */
   var TD=(window.TRIP_DATA && window.TRIP_DATA.sched)? window.TRIP_DATA : null;
-  (function(){
-    var sig, old=null, exp=null, i, h=5381, src='';
-    if(TD) sig='v'+TD.v;
-    else{
-      pages.forEach(function(p){ if(p.dataset.day) src+=p.innerHTML; });
-      for(i=0;i<src.length;i++) h=((h<<5)+h+src.charCodeAt(i))|0;
-      sig='h'+h;
-    }
-    try{
-      old=localStorage.getItem('os1-pubv'); exp=localStorage.getItem('os1-expv');
-      if(old!==null && old!==sig && sig!==exp){
-        for(i=1;i<=9;i++) localStorage.removeItem('os1-sched-d'+i);
-        localStorage.removeItem('os1-places');
-      }
-      localStorage.setItem('os1-pubv',sig);
-    }catch(e){}
-  })();
 
   pages.forEach(function(page){
     var d=page.dataset.day; if(!d) return;
@@ -1802,46 +1791,62 @@ footer p{font-size:12px;color:var(--text-3)}
       }
       if(t.closest('a')) return;                                 /* 구글맵 링크는 그대로 열림 */
       if(t.closest('[data-gm]')){ openG(d,li.dataset.id); return; }
-      if(t.closest('.card')) openEv(d,null,li.dataset.id);       /* 카드를 누르면 수정 창 */
+      if(t.closest('.card') && !locked()) openEv(d,null,li.dataset.id);   /* 카드를 누르면 수정 창 (잠금 중에는 열리지 않음) */
     });
     draw(d);
   });
 
   /* 지도 쪽에서 쓰는 창구 : 장소가 바뀌면 다시 그리기 / 장소별 연결된 일정 / 일정으로 이동 */
-  /* ---- 내보내기 : 지금 반영된 일정·장소 전체를 trip-data.js 로 저장 ----
-     저장소의 trip-data.js 를 이 파일로 덮어쓰고 푸시하면 배포본의 기본값이 됩니다. */
+  /* ---- 내보내기 : 지금 반영된 일정·장소 전체를 trip-data.js 로 저장 (백업) ----
+     저장소의 trip-data.js 를 이 파일로 덮어쓰고 푸시하면, 공유 DB에 연결되지 않을 때 보이는 예비본이 바뀝니다. */
   function exportData(){
     var M=window.__fkMap, d, pend=!!(M && M.pending());
     for(d in draft) if(draft[d]) pend=true;
     if(pend && !confirm('저장하지 않은 순서 변경은 내보내기에 들어가지 않습니다. 계속할까요?')) return;
     var v=String(Date.now()), data={v:v, sched:{}, places:M? M.all() : []};
     for(d in sched) data.sched[d]=sched[d];
-    var txt='/* 일정·장소 데이터 — 페이지의 [내보내기]로 만든 파일입니다.\n'+
-            '   저장소의 trip-data.js 를 이 파일로 덮어쓰고 푸시하면 배포본이 바뀝니다. */\n'+
+    var txt='/* 일정·장소 데이터 — 페이지의 [내보내기]로 만든 백업입니다.\n'+
+            '   저장소의 trip-data.js 를 이 파일로 덮어쓰고 푸시하면, 공유 DB에 연결되지 않을 때 이 내용이 보입니다. */\n'+
             'window.TRIP_DATA='+JSON.stringify(data,null,1)+';\n';
-    var done=function(msg){
-      try{localStorage.setItem('os1-expv','v'+v);}catch(e){}
-      if(M) M.toast(msg);
-    };
+    var done=function(msg){ if(M) M.toast(msg); };
     var dl=function(){
       var a=document.createElement('a');
       a.href=URL.createObjectURL(new Blob([txt],{type:'text/javascript'}));
       a.download='trip-data.js';
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
-      done('trip-data.js 를 내려받았습니다 · 저장소 폴더에 넣고 푸시하세요');
+      done('trip-data.js 백업 파일을 내려받았습니다');
     };
     if(window.showSaveFilePicker){                              /* 저장 위치를 고를 수 있는 브라우저 : 저장소 폴더에 바로 저장 */
       window.showSaveFilePicker({suggestedName:'trip-data.js',types:[{description:'JavaScript',accept:{'text/javascript':['.js']}}]})
         .then(function(fh){ return fh.createWritable(); })
         .then(function(w){ return w.write(txt).then(function(){ return w.close(); }); })
-        .then(function(){ done('trip-data.js 를 저장했습니다 · 푸시하면 배포본에 반영됩니다'); })
+        .then(function(){ done('trip-data.js 로 백업했습니다'); })
         .catch(function(e){ if(!e || e.name!=='AbortError') dl(); });
     }else dl();
   }
 
   window.__fkSched={
     exportData:exportData,
+    /* 공유 저장 쪽에서 쓰는 창구 */
+    getDay:function(d){ return sched[d]; },
+    days:function(){ return Object.keys(boxes); },
+    busy:function(){ return mdl.classList.contains('on') || !!drag; },
+    setDay:function(d,A){                       /* 서버에서 받은 그날 일정으로 바꿈 (저장 전이던 순서 초안은 버림) */
+      if(!boxes[d] || !A.length || !A.every(function(c){return c && Array.isArray(c.ev);})) return false;
+      A=clone(A);
+      A.forEach(function(c){ c.ev.forEach(function(e){ norm(e); if(!Array.isArray(e.ps)) e.ps=[]; }); });
+      sched[d]=A; draft[d]=null; custom[d]=true;
+      try{localStorage.setItem('os1-sched-d'+d,JSON.stringify(A));}catch(e){}
+      return true;
+    },
+    modal:function(html,save){ form.innerHTML=html; onSave=save; onDel=null; mdl.classList.add('on'); return form; },
+    closeModal:closeMdl,
+    lock:function(){                            /* 잠글 때 : 저장 전이던 순서 초안을 버림 */
+      var d, ch=false;
+      for(d in draft) if(draft[d]){ draft[d]=null; ch=true; }
+      if(ch) for(d in boxes) draw(d);
+    },
     redraw:function(){ for(var d in boxes) draw(d); },
     links:function(){
       var o={};
@@ -2003,8 +2008,12 @@ footer p{font-size:12px;color:var(--text-3)}
   function route(L0,LK){ return L0.filter(function(p){return !isCand(p,LK);}); }
   function save(){
     try{localStorage.setItem('os1-places',JSON.stringify(places));}catch(e){}
+    share();
     if(window.__fkSched) window.__fkSched.redraw();              /* 일정 카드의 위치 표시 갱신 */
   }
+  function share(){ if(window.__fkSync) window.__fkSync.mark('places'); }    /* 공유 DB에 올릴 항목으로 표시 */
+  function locked(){return document.body.classList.contains('locked');}
+  function refresh(){ if(built && document.getElementById('mapPage').classList.contains('on')) render(); }
   function vw(){return pdraft||places;}
   function list(){return cur>=0? vw().filter(function(p){return p.d===cur;}) : vw().slice();}
   function setDraft(N){ pdraft= N.every(function(p,i){return p===places[i];}) ? null : N; }
@@ -2214,7 +2223,7 @@ footer p{font-size:12px;color:var(--text-3)}
      놓으면 미리보기 순서(pdraft)만 바뀝니다. */
   var sd=null, sLock=false;
   function sDown(e){
-    if(sd || e.button!==0) return;
+    if(sd || e.button!==0 || locked()) return;
     var t=e.target, li=t.closest('.stop');
     if(!li || !li._p || t.closest('button')) return;
     if(e.pointerType!=='mouse' && !t.closest('.grip')) return;
@@ -2410,7 +2419,7 @@ footer p{font-size:12px;color:var(--text-3)}
       load();
       old.forEach(function(p){ if(LK[p.id] && !byId(p.id)){ places.push(p); kept++; } });   /* 일정에 연결된 장소는 남김 */
       if(kept){ places.sort(function(a,b){return a.d-b.d;}); save(); }
-      else if(window.__fkSched) window.__fkSched.redraw();
+      else{ share(); if(window.__fkSched) window.__fkSched.redraw(); }
       render(); toast('기본 일정 동선으로 되돌렸습니다');
     });
     document.getElementById('stops').addEventListener('pointerdown',sDown);
@@ -2448,6 +2457,15 @@ footer p{font-size:12px;color:var(--text-3)}
       return np.id;
     },
     busy:function(){ return !!sd || sLock; },
+    /* 공유 저장 쪽에서 쓰는 창구 : 서버에서 받은 장소로 바꿈 / 지도가 열려 있으면 다시 그림 / 잠글 때 순서 초안 버림 */
+    setAll:function(A){
+      if(!A.length) return false;
+      places=JSON.parse(JSON.stringify(A)); pdraft=null;
+      try{localStorage.setItem('os1-places',JSON.stringify(places));}catch(e){}
+      return true;
+    },
+    refresh:refresh,
+    lock:function(){ if(pdraft){ pdraft=null; refresh(); } },
     /* ids = 그날 일정에 장소가 나오는 순서. 일정에 연결된 장소를 그 순서로 다시 세우고,
        연결 안 된 장소는 바로 앞 장소를 따라갑니다. 저장 전이던 지도 순서 초안은 버립니다. */
     follow:function(d,ids){
@@ -2482,6 +2500,149 @@ footer p{font-size:12px;color:var(--text-3)}
   };
   if(window.__fkSched) window.__fkSched.redraw();
   if(document.getElementById('mapPage').classList.contains('on')) window.__fkOnPage(MAP_PAGE);
+})();
+
+/* ===================================================================
+   공유 저장 (Supabase) + 편집 잠금
+   일정(날짜별)·장소는 trip_data 테이블에서 읽어 오고, 비밀번호로 잠금을 푼 사람만 trip_save 함수로 저장합니다.
+   읽어 온 내용은 localStorage 에도 남겨 두므로, 연결이 안 될 때는 마지막으로 받은 내용이 보입니다.
+   테이블·함수는 저장소의 setup.sql 로 만듭니다. 완료 체크는 공유하지 않고 기기마다 따로 남습니다.
+   os1-pw = 이 기기에서 푼 비밀번호, os1-dirty = 아직 서버에 못 올린 항목(d2, places …)
+   =================================================================== */
+(function(){
+  var SB_URL='https://sadeuuhrnlazabipyvob.supabase.co';
+  var SB_KEY='sb_publishable_MbQ4ecEbz-nl8STJa6WKVg_LTJSekPH';       /* 공개용 키 (읽기 + 위 함수 호출만 가능) */
+  var S=window.__fkSched, M=window.__fkMap, lockB=document.getElementById('lock');
+  if(!S || !M || !lockB || !window.fetch) return;
+
+  var PW='', dirty={}, flying=null, timer=0, pulling=false, wait=false;
+  function ls(k){ try{return localStorage.getItem(k);}catch(e){return null;} }
+  function put(k,v){ try{ if(v===null) localStorage.removeItem(k); else localStorage.setItem(k,v); }catch(e){} }
+  function keepDirty(){
+    var o={}, k;
+    for(k in dirty) o[k]=1;
+    if(flying) for(k in flying) o[k]=1;
+    put('os1-dirty', JSON.stringify(Object.keys(o)));
+  }
+  function api(path,body){
+    var o={headers:{apikey:SB_KEY,'Content-Type':'application/json'},cache:'no-store'};
+    if(body){ o.method='POST'; o.body=JSON.stringify(body); }
+    return fetch(SB_URL+'/rest/v1/'+path,o).then(function(r){
+      if(!r.ok) throw new Error('http '+r.status);
+      return r.json();
+    });
+  }
+  /* 키 순서와 상관없이 같은 내용인지 비교 (DB를 거치면 키 순서가 바뀜) */
+  function canon(v){
+    if(Array.isArray(v)) return '['+v.map(canon).join(',')+']';
+    if(v && typeof v==='object') return '{'+Object.keys(v).sort().filter(function(k){return v[k]!==undefined;})
+      .map(function(k){return JSON.stringify(k)+':'+canon(v[k]);}).join(',')+'}';
+    return JSON.stringify(v);
+  }
+  function localOf(k){ return k==='places'? M.all() : S.getDay(k.slice(1)); }
+
+  /* ---- 받아 오기 : 서버 내용이 이 기기와 다르면 서버 내용으로 바꿈 (못 올린 항목은 건드리지 않음) ---- */
+  function pull(){
+    if(pulling) return;
+    pulling=true;
+    api('trip_data?select=key,value').then(function(rows){
+      pulling=false;
+      if(timer || flying || S.busy() || M.busy()) return;         /* 고치는 중이면 이번에는 건너뜀 */
+      var got={}, ch=false;
+      rows.forEach(function(r){ got[r.key]=r.value; });
+      if(Array.isArray(got.places) && !dirty.places && canon(got.places)!==canon(M.all())) ch=M.setAll(got.places)||ch;
+      S.days().forEach(function(d){
+        var v=got['d'+d];
+        if(Array.isArray(v) && !dirty['d'+d] && canon(v)!==canon(S.getDay(d))) ch=S.setDay(d,v)||ch;
+      });
+      if(ch){ S.redraw(); M.refresh(); }
+    },function(){ pulling=false; });
+  }
+
+  /* ---- 올리기 : 고친 항목을 모아 한 번에 저장. 실패하면 남겨 두었다가 다시 시도 ---- */
+  function mark(k){
+    if(!PW) return;
+    dirty[k]=1; keepDirty();
+    clearTimeout(timer);
+    timer=setTimeout(function(){ timer=0; flush(); },400);
+  }
+  function flush(){
+    var keys=Object.keys(dirty), items={};
+    if(flying || !keys.length || !PW) return Promise.resolve();
+    keys.forEach(function(k){ var v=localOf(k); if(Array.isArray(v)) items[k]=v; });
+    flying=dirty; dirty={};
+    return api('rpc/trip_save',{pw:PW,items:items}).then(function(ok){
+      flying=null;
+      if(!PW){ dirty={}; keepDirty(); pull(); return; }           /* 보내는 사이에 잠근 경우 */
+      if(ok!==true){                                              /* 비밀번호가 바뀐 경우 */
+        dirty={}; keepDirty(); setLock(true); pull();
+        M.toast('비밀번호가 바뀌었습니다 · 잠금을 다시 풀어 주세요');
+        return;
+      }
+      keepDirty();
+      if(Object.keys(dirty).length) return flush();
+    },function(){
+      if(!PW){ flying=null; dirty={}; keepDirty(); pull(); return; }
+      for(var k in flying) dirty[k]=1;
+      flying=null; keepDirty();
+      M.toast('저장하지 못했습니다 · 연결되면 다시 시도합니다');
+    });
+  }
+  function sync(){ flush().then(pull); }
+
+  /* ---- 잠금 ---- */
+  function setLock(on){
+    if(on){ PW=''; put('os1-pw',null); }
+    document.body.classList.toggle('locked',on);
+    lockB.textContent= on? '🔒' : '🔓';
+    lockB.title= on? '편집 잠금 풀기 (비밀번호)' : '편집 잠그기';
+    if(on){ S.lock(); M.lock(); }
+  }
+  function openPw(){
+    var f=S.modal('<h3>편집 잠금 풀기</h3>'+
+      '<div class="fd"><label>비밀번호</label><input type="password" name="pw" autocomplete="current-password">'+
+      '<p class="fh">일정과 지도를 고치려면 비밀번호가 필요합니다. 한 번 풀면 이 기기에서는 다시 묻지 않습니다.</p></div>'+
+      '<div class="fa"><span class="sp"></span><button type="button" class="btn s sm" data-x>취소</button>'+
+      '<button type="submit" class="btn p sm">확인</button></div>',
+      function(){
+        var el=f.elements.pw, h=f.querySelector('.fh'), v=el.value;
+        if(!v){ el.focus(); return; }
+        if(wait) return;
+        wait=true; h.className='fh'; h.textContent='확인하는 중…';
+        api('rpc/trip_check',{pw:v}).then(function(ok){
+          wait=false;
+          if(!f.elements.pw) return;                              /* 그사이 창을 닫았으면 그만둠 */
+          if(ok===true){
+            PW=v; put('os1-pw',v);
+            S.closeModal(); setLock(false); pull();
+            M.toast('잠금을 풀었습니다 · 이제 수정할 수 있습니다');
+          }else{
+            h.className='fh err'; h.textContent='비밀번호가 맞지 않습니다.'; el.select();
+          }
+        },function(){
+          wait=false;
+          if(!f.elements.pw) return;
+          h.className='fh err'; h.textContent='확인하지 못했습니다. 인터넷 연결을 확인해 주세요.';
+        });
+      });
+    f.elements.pw.focus();
+  }
+  lockB.addEventListener('click',function(){
+    if(!PW){ openPw(); return; }
+    if((Object.keys(dirty).length || flying) && !confirm('아직 서버에 저장되지 않은 수정이 있습니다.\n지금 잠그면 그 수정은 사라집니다. 잠글까요?')) return;
+    clearTimeout(timer); timer=0;
+    dirty={}; keepDirty();
+    setLock(true); pull();
+    M.toast('편집을 잠갔습니다');
+  });
+
+  PW=ls('os1-pw')||'';
+  if(PW) try{ (JSON.parse(ls('os1-dirty'))||[]).forEach(function(k){ if(/^(d[1-9]|places)$/.test(k)) dirty[k]=1; }); }catch(e){}
+  setLock(!PW);
+  window.__fkSync={mark:mark};
+  window.addEventListener('online',sync);
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden) sync(); });
+  sync();
 })();
 </script>
 </body>
