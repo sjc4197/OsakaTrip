@@ -365,7 +365,7 @@ img{max-width:100%}
 body.dragging{user-select:none;-webkit-user-select:none}
 body.dragging,body.dragging .card,body.dragging .grip{cursor:grabbing}
 .btn:disabled{opacity:.35;cursor:default;pointer-events:none}
-.sfoot{display:flex;justify-content:flex-end;margin-top:18px}
+.sfoot{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-top:18px}
 .sbar{position:sticky;bottom:76px;z-index:160;display:flex;justify-content:center;margin-top:14px;pointer-events:none}
 .sbar-in{pointer-events:auto;display:flex;align-items:center;gap:8px;padding:7px 8px 7px 18px;border-radius:999px;
   background:var(--surface);border:1.5px solid var(--day);box-shadow:var(--sh2);
@@ -416,6 +416,11 @@ body.dragging,body.dragging .card,body.dragging .grip{cursor:grabbing}
 .mapb:hover{color:#fff;background:var(--day);border-color:transparent}
 .mapb:hover i{transform:translateX(3px)}
 .mapb:focus-visible{outline:2px solid var(--day);outline-offset:2px}
+.mapb.g{text-decoration:none;color:var(--text);background:transparent;border-color:color-mix(in srgb,var(--text-2) 50%,transparent)}
+.mapb.g:hover{color:#fff;background:var(--text-2);border-color:transparent}
+.mapb.g:hover i{transform:translate(2px,-2px)}
+a.lrow{text-decoration:none;color:var(--text);cursor:pointer;padding:9px 12px;transition:border-color .2s}
+a.lrow:hover{border-color:var(--day)}
 .loc b{color:var(--day);font-weight:800;margin-right:2px}
 .side .chk{position:relative;cursor:pointer}
 .side .chk::after{content:"";position:absolute;inset:-9px}
@@ -1075,6 +1080,7 @@ footer p{font-size:12px;color:var(--text-3)}
       <button class="btn s sm" id="btnOpt">⚡ 거리순 동선 정리</button>
       <button class="btn s sm" id="btnGm">🗺 구글맵 전체 경로</button>
       <button class="btn s sm" id="btnReset">↺ 기본값</button>
+      <button class="btn s sm" id="btnExp">⬇ 내보내기</button>
     </div>
   </div>
 
@@ -1188,6 +1194,8 @@ footer p{font-size:12px;color:var(--text-3)}
 </div>
 <button class="top" id="topBtn">↑</button>
 
+<!-- 일정·장소 데이터 : 페이지의 [내보내기]로 만든 파일. 없어도 동작합니다 -->
+<script src="trip-data.js"></script>
 <script>
 (function(){
   var pages = Array.prototype.slice.call(document.querySelectorAll('.page'));
@@ -1400,13 +1408,17 @@ footer p{font-size:12px;color:var(--text-3)}
            '<div class="locrow">'+
            (pl.length?'<div class="loc">📍 '+(pl.length>1?'<b>후보 '+pl.length+'</b> ':'')+
               pl.map(function(p){return esc(p.n);}).join(' · ')+'</div>':'')+
-           '<button class="mapb" data-mp="1" title="지도 탭으로 이동">'+MAPI+'지도에서 보기 <i>→</i></button></div>'+
+           '<button class="mapb" data-mp="1" title="지도 탭으로 이동">'+MAPI+'지도에서 보기 <i>→</i></button>'+
+           (pl.length===1?'<a class="mapb g" href="'+esc(window.__fkMap.gUrl(pl[0].id))+'" target="_blank" rel="noopener" title="구글맵 열기">구글맵으로 열기 <i>↗</i></a>':
+            pl.length>1?'<button class="mapb g" data-gm="1" title="후보 중에서 골라 구글맵 열기">구글맵으로 열기 <i>↗</i></button>':'')+
+           '</div>'+
            (e.nt?'<div class="note'+(e.w?' warn':'')+'">'+fmt(e.nt)+'</div>':'')+
            '</div><div class="side"><div class="chk" title="완료 체크">✓</div></div></div></li>';
       });
       h+='<li class="add"><button class="addev" data-add="'+ci+'">＋ 일정 추가</button></li></ul>';
     });
-    h+='<div class="sfoot"><button class="btn s sm" data-reset'+(custom[d]||draft[d]?'':' disabled')+'>↺ 기본값으로 되돌리기</button></div>';
+    h+='<div class="sfoot"><button class="btn s sm" data-export title="일정·장소 전체를 trip-data.js 파일로 저장">⬇ 내보내기</button>'+
+       '<button class="btn s sm" data-reset'+(custom[d]||draft[d]?'':' disabled')+'>↺ 기본값으로 되돌리기</button></div>';
     if(draft[d]) h+='<div class="sbar"><div class="sbar-in"><span>순서를 바꿨습니다 · 아직 저장 전</span>'+
       '<button class="btn s sm" data-ocancel>취소</button><button class="btn p sm" data-osave>저장</button></div></div>';
     boxes[d].innerHTML=h;
@@ -1472,7 +1484,7 @@ footer p{font-size:12px;color:var(--text-3)}
   function dragDown(d,e){
     if(drag || e.button!==0) return;
     var t=e.target, li=t.closest('.ev');
-    if(!li || !t.closest('.card') || t.closest('button')) return;
+    if(!li || !t.closest('.card') || t.closest('button,a')) return;
     if(e.pointerType!=='mouse' && !t.closest('.grip')) return;
     drag={d:d,li:li,x:e.clientX,y:e.clientY,cx:e.clientX,cy:e.clientY,pid:e.pointerId,on:false};
     document.addEventListener('pointermove',dragMove);
@@ -1692,6 +1704,19 @@ footer p{font-size:12px;color:var(--text-3)}
     if(!pos) f.h.focus();
   }
 
+  /* 후보가 여러 곳인 일정 : 어느 곳을 구글맵으로 열지 고르는 창 */
+  function openG(d,id){
+    var V=view(d), p=findIn(V,id), M=window.__fkMap;
+    if(!p || !M) return;
+    form.innerHTML='<h3>구글맵으로 열기</h3>'+
+      placesOf(V[p.c].ev[p.e]).map(function(x){
+        return '<a class="lrow" href="'+esc(M.gUrl(x.id))+'" target="_blank" rel="noopener"><span>📍 '+esc(x.n)+'</span><em>↗</em></a>';
+      }).join('')+
+      '<div class="fa"><span class="sp"></span><button type="button" class="btn s sm" data-x>닫기</button></div>';
+    onSave=onDel=null;
+    mdl.classList.add('on');
+  }
+
   function openChap(d,ci){
     var c=view(d)[ci];
     form.innerHTML='<h3>DAY '+d+' · 구간 수정</h3>'+
@@ -1707,10 +1732,37 @@ footer p{font-size:12px;color:var(--text-3)}
     mdl.classList.add('on');
   }
 
+  /* ---- 배포본(푸시된 내용)이 바뀌면 이 브라우저의 예전 수정본을 버림 ----
+     배포본 표식 : trip-data.js 가 있으면 그 v, 없으면 HTML에 적힌 일정의 해시.
+     os1-pubv = 마지막으로 본 표식, os1-expv = 이 브라우저에서 내보낸 버전(그게 올라온 것이면 수정본을 그대로 둠).
+     완료 체크는 지우지 않습니다. */
+  var TD=(window.TRIP_DATA && window.TRIP_DATA.sched)? window.TRIP_DATA : null;
+  (function(){
+    var sig, old=null, exp=null, i, h=5381, src='';
+    if(TD) sig='v'+TD.v;
+    else{
+      pages.forEach(function(p){ if(p.dataset.day) src+=p.innerHTML; });
+      for(i=0;i<src.length;i++) h=((h<<5)+h+src.charCodeAt(i))|0;
+      sig='h'+h;
+    }
+    try{
+      old=localStorage.getItem('os1-pubv'); exp=localStorage.getItem('os1-expv');
+      if(old!==null && old!==sig && sig!==exp){
+        for(i=1;i<=9;i++) localStorage.removeItem('os1-sched-d'+i);
+        localStorage.removeItem('os1-places');
+      }
+      localStorage.setItem('os1-pubv',sig);
+    }catch(e){}
+  })();
+
   pages.forEach(function(page){
     var d=page.dataset.day; if(!d) return;
     dayPage[d]=page;
     defs[d]=parseDay(page,d);
+    if(TD && Array.isArray(TD.sched[d]) && TD.sched[d].length){     /* 데이터 파일이 있으면 그쪽이 기본값 */
+      defs[d]=clone(TD.sched[d]);
+      defs[d].forEach(function(c){ c.ev.forEach(function(e){ norm(e); if(!Array.isArray(e.ps)) e.ps=[]; }); });
+    }
     var saved=loadDay(d);
     custom[d]=!!saved; draft[d]=null;
     if(saved){                                    /* 위치 연결이 생기기 전 저장본 : 기본 일정은 기본 연결을 이어받음 */
@@ -1730,6 +1782,7 @@ footer p{font-size:12px;color:var(--text-3)}
       if(t.hasAttribute('data-add')){ openEv(d,+t.getAttribute('data-add'),null); return; }
       if(t.hasAttribute('data-ec')){ openChap(d,+t.getAttribute('data-ec')); return; }
       if(t.hasAttribute('data-reset')){ resetDay(d); return; }
+      if(t.hasAttribute('data-export')){ exportData(); return; }
       if(t.hasAttribute('data-ocancel')){ draft[d]=null; draw(d); return; }
       if(t.hasAttribute('data-osave')){ if(draft[d]){ var b=pseq(d); sched[d]=draft[d]; draft[d]=null; saveDay(d); syncMap(d,b); draw(d); } return; }
       var li=t.closest('.ev'); if(!li) return;
@@ -1747,13 +1800,48 @@ footer p{font-size:12px;color:var(--text-3)}
         go(pages.indexOf(document.getElementById('mapPage')));
         return;
       }
+      if(t.closest('a')) return;                                 /* 구글맵 링크는 그대로 열림 */
+      if(t.closest('[data-gm]')){ openG(d,li.dataset.id); return; }
       if(t.closest('.card')) openEv(d,null,li.dataset.id);       /* 카드를 누르면 수정 창 */
     });
     draw(d);
   });
 
   /* 지도 쪽에서 쓰는 창구 : 장소가 바뀌면 다시 그리기 / 장소별 연결된 일정 / 일정으로 이동 */
+  /* ---- 내보내기 : 지금 반영된 일정·장소 전체를 trip-data.js 로 저장 ----
+     저장소의 trip-data.js 를 이 파일로 덮어쓰고 푸시하면 배포본의 기본값이 됩니다. */
+  function exportData(){
+    var M=window.__fkMap, d, pend=!!(M && M.pending());
+    for(d in draft) if(draft[d]) pend=true;
+    if(pend && !confirm('저장하지 않은 순서 변경은 내보내기에 들어가지 않습니다. 계속할까요?')) return;
+    var v=String(Date.now()), data={v:v, sched:{}, places:M? M.all() : []};
+    for(d in sched) data.sched[d]=sched[d];
+    var txt='/* 일정·장소 데이터 — 페이지의 [내보내기]로 만든 파일입니다.\n'+
+            '   저장소의 trip-data.js 를 이 파일로 덮어쓰고 푸시하면 배포본이 바뀝니다. */\n'+
+            'window.TRIP_DATA='+JSON.stringify(data,null,1)+';\n';
+    var done=function(msg){
+      try{localStorage.setItem('os1-expv','v'+v);}catch(e){}
+      if(M) M.toast(msg);
+    };
+    var dl=function(){
+      var a=document.createElement('a');
+      a.href=URL.createObjectURL(new Blob([txt],{type:'text/javascript'}));
+      a.download='trip-data.js';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
+      done('trip-data.js 를 내려받았습니다 · 저장소 폴더에 넣고 푸시하세요');
+    };
+    if(window.showSaveFilePicker){                              /* 저장 위치를 고를 수 있는 브라우저 : 저장소 폴더에 바로 저장 */
+      window.showSaveFilePicker({suggestedName:'trip-data.js',types:[{description:'JavaScript',accept:{'text/javascript':['.js']}}]})
+        .then(function(fh){ return fh.createWritable(); })
+        .then(function(w){ return w.write(txt).then(function(){ return w.close(); }); })
+        .then(function(){ done('trip-data.js 를 저장했습니다 · 푸시하면 배포본에 반영됩니다'); })
+        .catch(function(e){ if(!e || e.name!=='AbortError') dl(); });
+    }else dl();
+  }
+
   window.__fkSched={
+    exportData:exportData,
     redraw:function(){ for(var d in boxes) draw(d); },
     links:function(){
       var o={};
@@ -1835,7 +1923,7 @@ footer p{font-size:12px;color:var(--text-3)}
 
   /* n=표시 이름, q=구글맵 검색어, lat/lng=지도 표시용 대략 좌표 */
   var HOUSE = {q:'大阪市中央区高津2丁目3-20 高津マンション',lat:34.6672,lng:135.5118};
-  var DEFAULT = [
+  var DEFAULT0 = [
     {id:'p1-0',d:1,n:'고베공항',q:'神戸空港',lat:34.6327,lng:135.2239,ic:'✈'},
     {id:'p1-1',d:1,n:'산노미야역 (환승)',q:'阪神 神戸三宮駅',lat:34.6947,lng:135.1950,ic:'🔁'},
     {id:'p1-2',d:1,n:'긴테쓰 닛폰바시역',q:'近鉄日本橋駅',lat:34.6663,lng:135.5062,ic:'🚃'},
@@ -1882,6 +1970,9 @@ footer p{font-size:12px;color:var(--text-3)}
     {id:'p5-1',d:5,n:'난카이 난바역',q:'南海なんば駅',lat:34.6633,lng:135.5027,ic:'🚆'},
     {id:'p5-2',d:5,n:'간사이 국제공항',q:'関西国際空港',lat:34.4347,lng:135.2440,ic:'✈'}
   ];
+  /* 데이터 파일(trip-data.js)이 있으면 그쪽이 기본 장소 */
+  var TDP=window.TRIP_DATA && window.TRIP_DATA.places;
+  var DEFAULT=(Array.isArray(TDP) && TDP.length)? TDP : DEFAULT0;
 
   var places, cur=-1, map, layer, built=false, gReady=false, markerIdx={}, focusIds=null, seq=0;
   /* pdraft = 끌어서(또는 거리순 정리로) 바꿨지만 아직 저장 안 한 순서. 지도·목록은 이 순서로 미리 보여주고 [저장]을 눌러야 반영 */
@@ -2329,6 +2420,7 @@ footer p{font-size:12px;color:var(--text-3)}
       if(!pdraft) return;
       places=pdraft; pdraft=null; save(); render(); toast('순서를 저장했습니다');
     });
+    document.getElementById('btnExp').addEventListener('click',function(){ if(window.__fkSched) window.__fkSched.exportData(); });
     document.getElementById('btnSearch').addEventListener('click',doSearch);
     document.getElementById('q').addEventListener('keydown',function(e){ if(e.key==='Enter') doSearch(); });
     render();
@@ -2345,6 +2437,10 @@ footer p{font-size:12px;color:var(--text-3)}
   load();
   window.__fkMap={
     get:byId,
+    all:function(){ return JSON.parse(JSON.stringify(places)); },
+    gUrl:function(id){ var p=byId(id); return p? gSearch(p) : '#'; },
+    pending:function(){ return !!pdraft; },
+    toast:toast,
     ofDay:function(d){ return places.filter(function(p){return p.d===+d;}); },
     add:function(d,o,afterId,beforeId){
       var np={id:newId(),d:+d,n:o.n,q:o.q,lat:o.lat,lng:o.lng,ic:'📍',ev:1};     /* ev = 일정 편집 창에서 만든 장소 */
