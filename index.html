@@ -124,6 +124,7 @@ img{max-width:100%}
 .btn.p:hover{transform:translateY(-2px);box-shadow:0 10px 28px color-mix(in srgb,var(--day) 50%,transparent)}
 .btn.s{background:transparent;border-color:var(--line-2);color:var(--text-2)}
 .btn.s:hover{border-color:var(--day);color:var(--text);transform:translateY(-2px)}
+a.btn{display:inline-flex;align-items:center;line-height:normal;text-decoration:none}
 
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin-top:38px}
 .stat{background:var(--surface);border:1px solid var(--line);border-radius:15px;padding:16px 18px;box-shadow:var(--sh1);
@@ -480,6 +481,48 @@ body.dragging .stop{cursor:grabbing}
   opacity:0;pointer-events:none;transform:translateY(8px);transition:all .3s}
 .top.show{opacity:1;pointer-events:auto;transform:none}
 
+/* ============ 채팅 (잠금을 푼 사람만) ============ */
+.chatfab{position:fixed;right:18px;bottom:18px;width:50px;height:50px;border-radius:50%;border:none;cursor:pointer;z-index:175;
+  display:grid;place-items:center;background:linear-gradient(135deg,var(--day),var(--orange));color:#fff;box-shadow:var(--sh2);
+  transition:transform .2s}
+.chatfab:hover{transform:translateY(-2px)}
+.chatfab svg{pointer-events:none}
+.chatfab b{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;
+  background:var(--text);color:var(--bg);font-size:11px;font-weight:800;line-height:20px;text-align:center}
+.chatfab b[hidden]{display:none}
+.chat{position:fixed;right:18px;bottom:78px;z-index:380;width:360px;height:min(520px,calc(100vh - 150px));
+  display:flex;flex-direction:column;overflow:hidden;background:var(--surface);border:1px solid var(--line-2);
+  border-radius:20px;box-shadow:var(--sh3)}
+.chat[hidden]{display:none}
+:root[data-theme="dark"] .chat{color-scheme:dark}
+.chat-h{display:flex;align-items:center;gap:8px;padding:11px 10px 10px 16px;border-bottom:1px solid var(--line)}
+.chat-h b{font-size:14px;font-weight:900;letter-spacing:-.02em}
+.chat-h .sp{flex:1}
+.chat-h .who{font-family:inherit;font-size:11.5px;font-weight:700;color:var(--text-2);background:var(--surface-2);
+  border:1px solid var(--line-2);border-radius:999px;padding:3px 10px;cursor:pointer;max-width:170px;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap}
+.chat-h .who:hover{border-color:var(--day);color:var(--text)}
+.chat-h .x{width:30px;height:30px;border:none;background:transparent;color:var(--text-3);font-size:14px;cursor:pointer;border-radius:9px}
+.chat-h .x:hover{color:var(--text);background:var(--surface-2)}
+.chat-log{flex:1;min-height:0;overflow-y:auto;padding:12px 12px 8px;display:flex;flex-direction:column;gap:6px;
+  overscroll-behavior:contain}
+.cm{max-width:82%;align-self:flex-start;display:flex;flex-direction:column;align-items:flex-start}
+.cm.me{align-self:flex-end;align-items:flex-end}
+.cm .nm{font-size:10.5px;font-weight:800;color:var(--text-3);margin:2px 0 2px 4px}
+.cm .bb{font-size:13.5px;line-height:1.5;padding:7px 11px;border-radius:14px;background:var(--surface-2);
+  border:1px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere}
+.cm.me .bb{background:linear-gradient(135deg,var(--day),var(--orange));color:#fff;border-color:transparent}
+.cm time{font-size:10px;color:var(--text-3);margin:1px 4px 0}
+.cs,.cd,.ce{align-self:center;text-align:center;font-size:11px;line-height:1.5;color:var(--text-3)}
+.cs{max-width:94%;font-weight:700;color:var(--text-2);background:var(--surface-2);border-radius:12px;padding:3px 12px}
+.ce{margin:auto 0;padding:0 16px;font-size:12px}
+.chat-f{display:flex;gap:7px;padding:10px;border-top:1px solid var(--line)}
+.chat-f input{flex:1;min-width:0;font-family:inherit;font-size:13.5px;padding:9px 13px;border-radius:999px;
+  border:1px solid var(--line-2);background:var(--surface-2);color:var(--text);outline:none;transition:border-color .2s}
+.chat-f input:focus{border-color:var(--day)}
+.chat-f .btn{flex:0 0 auto;white-space:nowrap}
+body.locked .chatfab,body.locked .chat{display:none!important}
+
 footer{text-align:center;padding:40px 0 10px;border-top:1px solid var(--line);margin-top:54px}
 footer .jp{font-family:'Shippori Mincho',serif;font-size:19px;font-weight:800;color:var(--text-2);letter-spacing:.28em;margin-bottom:7px}
 footer p{font-size:12px;color:var(--text-3)}
@@ -515,6 +558,10 @@ footer p{font-size:12px;color:var(--text-3)}
   .sbar{bottom:126px}
   .sbar-in{padding-left:14px;font-size:12px}
   .fd input[type=text],.fd input[type=password],.fd input[type=time],.fd select,.fd textarea{font-size:16px}
+  .chatfab{bottom:76px}
+  body:not(.locked) .top{bottom:134px}
+  .chat{left:12px;right:12px;width:auto;bottom:calc(12px + var(--kb,0px));height:min(560px,calc(var(--vh,100vh) - 24px))}
+  .chat-f input{font-size:16px}
 }
 @media (min-width:761px){.step .sh{display:none}}
 @media (prefers-reduced-motion:reduce){
@@ -522,7 +569,7 @@ footer p{font-size:12px;color:var(--text-3)}
   .ev{opacity:1;transform:none}
 }
 @media print{
-  .nav,.pager,.top,.bg,.orb,.grain,.eb,.mapb,.tl .add,.mdl,.grip,.sfoot,.sbar{display:none!important}
+  .nav,.pager,.top,.bg,.orb,.grain,.eb,.mapb,.tl .add,.mdl,.grip,.sfoot,.sbar,.chatfab,.chat{display:none!important}
   .page{display:block!important}
   .ev{opacity:1!important;transform:none!important}
   body{background:#fff}
@@ -572,6 +619,7 @@ footer p{font-size:12px;color:var(--text-3)}
       <button class="btn p" data-go="1">DAY 1부터 보기 →</button>
       <button class="btn s" data-go="6">🗺 동선 지도</button>
       <button class="btn s" data-go="7">준비물 체크리스트</button>
+      <a class="btn s" href="https://sjc4197.github.io/karaoke_list/" target="_blank" rel="noopener">🎤 노래방 리스트</a>
     </div>
     <div class="stats">
       <div class="stat"><div class="k">DURATION</div><div class="v">5<span>일 / 4박</span></div></div>
@@ -1199,6 +1247,12 @@ footer p{font-size:12px;color:var(--text-3)}
   <button id="next">다음 →</button>
 </div>
 <button class="top" id="topBtn">↑</button>
+<button class="chatfab" id="chatFab" title="채팅" aria-label="채팅"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-8.5 8.5 8.6 8.6 0 0 1-3.8-.9L3 21l1.9-5.7A8.4 8.4 0 0 1 4 11.5 8.5 8.5 0 0 1 12.5 3 8.4 8.4 0 0 1 21 11.5z"/></svg><b id="chatN" hidden></b></button>
+<section class="chat" id="chat" aria-label="채팅" hidden>
+  <header class="chat-h"><b>채팅</b><button type="button" class="who" id="chatWho" title="이름 바꾸기" hidden></button><span class="sp"></span><button type="button" class="x" id="chatX" aria-label="닫기">✕</button></header>
+  <div class="chat-log" id="chatLog"></div>
+  <form class="chat-f" id="chatForm" autocomplete="off"><input type="text" name="m" maxlength="500" placeholder="메시지" enterkeyhint="send"><button type="submit" class="btn p sm">보내기</button></form>
+</section>
 
 <!-- 일정·장소 데이터 : 페이지의 [내보내기]로 만든 파일. 없어도 동작합니다 -->
 <script src="trip-data.js"></script>
@@ -2503,11 +2557,12 @@ footer p{font-size:12px;color:var(--text-3)}
 })();
 
 /* ===================================================================
-   공유 저장 (Supabase) + 편집 잠금
+   공유 저장 (Supabase) + 편집 잠금 + 채팅
    일정(날짜별)·장소는 trip_data 테이블에서 읽어 오고, 비밀번호로 잠금을 푼 사람만 trip_save 함수로 저장합니다.
    읽어 온 내용은 localStorage 에도 남겨 두므로, 연결이 안 될 때는 마지막으로 받은 내용이 보입니다.
    테이블·함수는 저장소의 setup.sql 로 만듭니다. 완료 체크는 공유하지 않고 기기마다 따로 남습니다.
    os1-pw = 이 기기에서 푼 비밀번호, os1-dirty = 아직 서버에 못 올린 항목(d2, places …)
+   잠금을 푼 사람끼리는 오른쪽 아래 채팅을 쓸 수 있고, 일정·장소가 저장되면 채팅에 공지가 자동으로 올라옵니다.
    =================================================================== */
 (function(){
   var SB_URL='https://sadeuuhrnlazabipyvob.supabase.co';
@@ -2571,7 +2626,7 @@ footer p{font-size:12px;color:var(--text-3)}
     if(flying || !keys.length || !PW) return Promise.resolve();
     keys.forEach(function(k){ var v=localOf(k); if(Array.isArray(v)) items[k]=v; });
     flying=dirty; dirty={};
-    return api('rpc/trip_save',{pw:PW,items:items}).then(function(ok){
+    return api('rpc/trip_save',{pw:PW,items:items,nick:NAME}).then(function(ok){
       flying=null;
       if(!PW){ dirty={}; keepDirty(); pull(); return; }           /* 보내는 사이에 잠근 경우 */
       if(ok!==true){                                              /* 비밀번호가 바뀐 경우 */
@@ -2580,6 +2635,7 @@ footer p{font-size:12px;color:var(--text-3)}
         return;
       }
       keepDirty();
+      wsSend('new'); fetchChat();                                 /* 다른 사람에게 알리고, 방금 생긴 공지를 받아 옴 */
       if(Object.keys(dirty).length) return flush();
     },function(){
       if(!PW){ flying=null; dirty={}; keepDirty(); pull(); return; }
@@ -2596,7 +2652,7 @@ footer p{font-size:12px;color:var(--text-3)}
     document.body.classList.toggle('locked',on);
     lockB.textContent= on? '🔒' : '🔓';
     lockB.title= on? '편집 잠금 풀기 (비밀번호)' : '편집 잠그기';
-    if(on){ S.lock(); M.lock(); }
+    if(on){ S.lock(); M.lock(); chatStop(); }
   }
   function openPw(){
     var f=S.modal('<h3>편집 잠금 풀기</h3>'+
@@ -2614,7 +2670,7 @@ footer p{font-size:12px;color:var(--text-3)}
           if(!f.elements.pw) return;                              /* 그사이 창을 닫았으면 그만둠 */
           if(ok===true){
             PW=v; put('os1-pw',v);
-            S.closeModal(); setLock(false); pull();
+            S.closeModal(); setLock(false); pull(); chatStart();
             M.toast('잠금을 풀었습니다 · 이제 수정할 수 있습니다');
           }else{
             h.className='fh err'; h.textContent='비밀번호가 맞지 않습니다.'; el.select();
@@ -2636,13 +2692,194 @@ footer p{font-size:12px;color:var(--text-3)}
     M.toast('편집을 잠갔습니다');
   });
 
+  /* ---- 채팅 : 잠금을 푼 사람끼리. 글은 trip_chat_list / trip_chat_send 함수로만 오가고(비밀번호 확인),
+          실시간 신호(Realtime broadcast)는 "새 글 있음"만 알려 줍니다. 신호가 안 닿아도 30초마다 확인합니다.
+          일정·장소가 저장되면 서버가 공지(sys)를 남기고, 공지를 받은 쪽은 일정도 새로 받아 옵니다.
+          os1-name = 채팅 이름, os1-chat-read = 여기까지 읽음 ---- */
+  var TOPIC='realtime:osaka-trip';
+  var fab=document.getElementById('chatFab'), box=document.getElementById('chat'), logEl=document.getElementById('chatLog'),
+      cform=document.getElementById('chatForm'), cin=cform.elements.m, cbtn=cform.querySelector('button'),
+      whoB=document.getElementById('chatWho'), badge=document.getElementById('chatN');
+  var NAME=ls('os1-name')||'', msgs=[], lastId=0, readId=+ls('os1-chat-read')||0, loaded=false, cerr=false,
+      loading=false, again=false, lastGot=0, naming=false, sending=false, ws=null, joined=false, hb=0, hbWait=false, wsRef=1;
+
+  function two(n){ return (n<10?'0':'')+n; }
+  function el(tag,cls,txt){ var e=document.createElement(tag); if(cls) e.className=cls; if(txt!=null) e.textContent=txt; return e; }
+  function sysText(m){
+    var pl= m.body==='places', what= pl? '지도 장소' : 'DAY '+m.body.slice(1)+' 일정';
+    return m.who? m.who+'님이 '+what+(pl?'를':'을')+' 수정했습니다' : what+(pl?'가':'이')+' 수정되었습니다';
+  }
+  function mine(m){ return !!NAME && m.who===NAME; }
+  function unread(){ return msgs.filter(function(m){ return m.id>readId && !mine(m); }).length; }
+  function showBadge(){
+    var n= box.hidden? unread() : 0;
+    badge.hidden=!n; badge.textContent= n>99? '99+' : String(n);
+  }
+  function seen(){
+    if(box.hidden || document.hidden || lastId<=readId) return;
+    readId=lastId; put('os1-chat-read',String(readId));
+  }
+  function render(stick){
+    var atEnd= stick || logEl.scrollHeight-logEl.scrollTop-logEl.clientHeight<40, top=logEl.scrollTop, day='', prev=null;
+    logEl.textContent='';
+    if(naming) logEl.appendChild(el('p','ce','채팅에 쓸 이름을 아래에 적어 주세요.'));
+    else if(!msgs.length) logEl.appendChild(el('p','ce', cerr? '채팅을 불러오지 못했습니다. 잠시 뒤 다시 시도합니다.' : loaded? '아직 올라온 글이 없습니다.' : '불러오는 중…'));
+    if(!naming) msgs.forEach(function(m){
+      var t=new Date(m.at), d=(t.getMonth()+1)+'월 '+t.getDate()+'일', hm=two(t.getHours())+':'+two(t.getMinutes()), w;
+      if(d!==day){ day=d; prev=null; logEl.appendChild(el('div','cd',d)); }
+      if(m.kind==='sys'){ logEl.appendChild(el('div','cs',sysText(m)+' · '+hm)); prev=null; return; }
+      w=el('div','cm'+(mine(m)?' me':''));
+      if(!mine(m) && prev!==m.who) w.appendChild(el('span','nm',m.who));
+      w.appendChild(el('div','bb',m.body));
+      w.appendChild(el('time','',hm));
+      logEl.appendChild(w); prev=m.who;
+    });
+    if(!naming && cerr && msgs.length) logEl.appendChild(el('div','cd','연결이 끊겼습니다. 잠시 뒤 다시 시도합니다.'));
+    logEl.scrollTop= atEnd? logEl.scrollHeight : top;
+    whoB.textContent= NAME? NAME+' ✎' : '';
+    whoB.hidden=!NAME || naming;
+    cin.placeholder= naming? '이름 (예: 민수)' : '메시지';
+    cin.maxLength= naming? 20 : 500;
+    cbtn.textContent= naming? '확인' : '보내기';
+  }
+  function badPw(){                                                /* 비밀번호가 바뀐 경우 : 저장 때와 같은 처리 */
+    clearTimeout(timer); timer=0; dirty={}; keepDirty();
+    setLock(true); pull();
+    M.toast('비밀번호가 바뀌었습니다 · 잠금을 다시 풀어 주세요');
+  }
+  function fetchChat(){
+    if(!PW) return;
+    if(loading){ again=true; return; }
+    loading=true; lastGot=Date.now();
+    var pw=PW;
+    api('rpc/trip_chat_list',{pw:pw,after_id:lastId}).then(function(rows){
+      loading=false;
+      if(PW!==pw) return;                                           /* 그사이 잠갔거나 다시 푼 경우 */
+      if(rows===null){ badPw(); return; }
+      var first=!loaded, sys=false, add=(rows||[]).filter(function(m){ return m && m.id>lastId; });
+      loaded=true; cerr=false;
+      add.forEach(function(m){ msgs.push(m); lastId=m.id; if(m.kind==='sys') sys=true; });
+      if(msgs.length>300) msgs=msgs.slice(-300);
+      if(sys && !first) pull();                                     /* 누가 일정·장소를 고쳤으면 그 내용도 받아 옴 */
+      seen(); showBadge();
+      if(add.length || first || !box.hidden) render();
+      if(again){ again=false; fetchChat(); }
+    },function(){
+      loading=false; again=false;
+      if(PW!==pw) return;
+      cerr=true; render();
+    });
+  }
+  function send(text){
+    if(sending) return;
+    sending=true; cbtn.disabled=true;
+    var pw=PW, done=function(){ sending=false; cbtn.disabled=false; };
+    api('rpc/trip_chat_send',{pw:pw,nick:NAME,msg:text}).then(function(id){
+      done();
+      if(PW!==pw) return;
+      if(id===null){ badPw(); return; }
+      wsSend('new'); fetchChat();
+    },function(){
+      done();
+      if(PW!==pw) return;
+      if(!cin.value) cin.value=text;
+      M.toast('보내지 못했습니다 · 다시 시도해 주세요');
+    });
+  }
+
+  /* 실시간 신호 : 글 내용은 싣지 않고 "새 글이 있다"만 주고받음 */
+  function wsDrop(){ clearInterval(hb); hb=0; ws=null; joined=false; hbWait=false; }
+  function wsClose(){ var s=ws; wsDrop(); if(s) try{ s.close(); }catch(e){} }
+  function wsSend(evt){
+    if(ws && joined && ws.readyState===1)
+      ws.send(JSON.stringify({topic:TOPIC,event:'broadcast',payload:{type:'broadcast',event:evt,payload:{}},ref:String(++wsRef),join_ref:'1'}));
+  }
+  function wsOpen(){
+    if(ws || !PW || document.hidden || !window.WebSocket) return;
+    var s;
+    try{ s=new WebSocket(SB_URL.replace(/^http/,'ws')+'/realtime/v1/websocket?apikey='+SB_KEY+'&vsn=1.0.0'); }catch(e){ return; }
+    ws=s;
+    s.onopen=function(){
+      if(ws!==s) return;
+      s.send(JSON.stringify({topic:TOPIC,event:'phx_join',ref:'1',join_ref:'1',
+        payload:{config:{broadcast:{self:false,ack:false},presence:{key:''},postgres_changes:[],private:false}}}));
+      hb=setInterval(function(){
+        if(hbWait){ if(ws===s) wsClose(); return; }                 /* 지난 확인에 답이 없었으면 끊고 다시 붙음 */
+        hbWait=true;
+        try{ s.send(JSON.stringify({topic:'phoenix',event:'heartbeat',payload:{},ref:String(++wsRef)})); }catch(e){}
+      },25000);
+    };
+    s.onmessage=function(e){
+      var m;
+      if(ws!==s) return;
+      try{ m=JSON.parse(e.data); }catch(x){ return; }
+      if(m.topic==='phoenix'){ hbWait=false; return; }
+      if(m.topic!==TOPIC) return;
+      if(m.event==='phx_reply' && m.ref==='1'){
+        if(m.payload && m.payload.status==='ok'){ joined=true; fetchChat(); } else wsClose();
+      }
+      else if(m.event==='broadcast') fetchChat();
+      else if(m.event==='phx_error' || m.event==='phx_close') wsClose();
+    };
+    s.onclose=function(){ if(ws===s) wsDrop(); };
+    s.onerror=function(){ if(ws===s) wsClose(); };
+  }
+  setInterval(function(){                                           /* 끊겼으면 다시 붙고, 신호가 없어도 가끔 확인 */
+    if(!PW || document.hidden) return;
+    wsOpen();
+    if(Date.now()-lastGot >= (joined? 30000 : 5000)) fetchChat();
+  },5000);
+
+  function chatStart(){ wsOpen(); fetchChat(); }
+  function chatStop(){
+    wsClose();
+    msgs=[]; lastId=0; loaded=false; cerr=false; again=false; naming=false;
+    box.hidden=true; badge.hidden=true; cin.value='';
+  }
+  /* 휴대폰 : 자판이 올라오면 그만큼 창을 올림 */
+  function fit(){
+    var vv=window.visualViewport;
+    if(!vv || box.hidden) return;
+    box.style.setProperty('--vh',vv.height+'px');
+    box.style.setProperty('--kb',Math.max(0,document.documentElement.clientHeight-vv.height-vv.offsetTop)+'px');
+  }
+  if(window.visualViewport){ visualViewport.addEventListener('resize',fit); visualViewport.addEventListener('scroll',fit); }
+
+  function openChat(on){
+    box.hidden=!on;
+    if(on){ naming=!NAME; fit(); seen(); render(true); cin.focus(); }
+    showBadge();
+  }
+  fab.addEventListener('click',function(){ openChat(box.hidden); });
+  document.getElementById('chatX').addEventListener('click',function(){ openChat(false); });
+  whoB.addEventListener('click',function(){ naming=true; cin.value=NAME; render(); cin.focus(); cin.select(); });
+  cform.addEventListener('submit',function(e){
+    e.preventDefault();
+    var v=cin.value.trim();
+    if(!v || !PW){ cin.focus(); return; }
+    if(naming){
+      NAME=v.slice(0,20); put('os1-name',NAME);
+      naming=false; cin.value=''; render(true); showBadge(); cin.focus();
+      return;
+    }
+    if(sending) return;
+    cin.value='';
+    setTimeout(function(){ if(sending && cin.value && v.slice(-cin.value.length)===cin.value) cin.value=''; },0);   /* 한글 입력기가 마지막 글자를 다시 넣는 경우 */
+    send(v); cin.focus();
+  });
+
   PW=ls('os1-pw')||'';
   if(PW) try{ (JSON.parse(ls('os1-dirty'))||[]).forEach(function(k){ if(/^(d[1-9]|places)$/.test(k)) dirty[k]=1; }); }catch(e){}
   setLock(!PW);
   window.__fkSync={mark:mark};
   window.addEventListener('online',sync);
-  document.addEventListener('visibilitychange',function(){ if(!document.hidden) sync(); });
+  document.addEventListener('visibilitychange',function(){
+    if(document.hidden){ wsClose(); return; }
+    sync();
+    if(PW){ wsOpen(); seen(); showBadge(); }
+  });
   sync();
+  if(PW) chatStart();
 })();
 </script>
 </body>

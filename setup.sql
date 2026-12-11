@@ -1,5 +1,5 @@
--- 오사카 여행 일정 : 공유 저장용 테이블·함수. Supabase 대시보드 > SQL Editor 에서 한 번 실행하세요.
--- 다시 실행해도 이미 들어 있는 일정은 덮어쓰지 않습니다.
+-- 오사카 여행 일정 : 공유 저장 + 채팅용 테이블·함수. Supabase 대시보드 > SQL Editor 에서 통째로 실행하세요.
+-- 다시 실행해도 이미 들어 있는 일정·채팅·비밀번호는 그대로입니다.
 --
 -- 실행한 뒤, 편집 비밀번호를 SQL Editor 에서 따로 정합니다 (이 파일에는 적지 마세요 — 저장소가 공개입니다).
 --   select trip_set_password('원하는 비밀번호');
@@ -32,12 +32,28 @@ language sql stable security definer set search_path = public, extensions as $fn
   select exists (select 1 from public.trip_secret where hash = crypt(pw, hash));
 $fn$;
 
+-- 채팅 : 잠금을 푼 사람만 아래 함수로 읽고 씁니다 (표를 직접 읽을 수는 없음)
+-- kind = msg : 사람이 쓴 글 / sys : 일정·장소가 바뀌면 자동으로 남는 공지 (body = 바뀐 항목 d2, places …)
+create table if not exists public.trip_chat (
+  id   bigint generated always as identity primary key,
+  kind text not null default 'msg' check (kind in ('msg', 'sys')),
+  who  text not null default '',
+  body text not null,
+  at   timestamptz not null default now()
+);
+alter table public.trip_chat enable row level security;
+revoke all on public.trip_chat from anon, authenticated;
+
 -- items = {"d2":[...], "places":[...]} 처럼 바뀐 것만 한 번에 저장. 비밀번호가 틀리면 false
-create or replace function public.trip_save(pw text, items jsonb) returns boolean
+-- 내용이 실제로 달라진 항목은 채팅에 공지를 남깁니다 (같은 사람·같은 항목은 10분에 한 번만). nick = 고친 사람 이름
+drop function if exists public.trip_save(text, jsonb);
+create or replace function public.trip_save(pw text, items jsonb, nick text default null) returns boolean
 language plpgsql security definer set search_path = public, extensions as $fn$
 declare
-  k text;
-  v jsonb;
+  k   text;
+  v   jsonb;
+  old jsonb;
+  w   text := left(btrim(coalesce(nick, '')), 20);
 begin
   if not public.trip_check(pw) then
     return false;
@@ -49,10 +65,53 @@ begin
     if k !~ '^(d[1-9]|places)$' or jsonb_typeof(v) <> 'array' then
       raise exception 'bad item: %', k;
     end if;
+    old := (select d.value from public.trip_data d where d.key = k);
     insert into public.trip_data (key, value, updated_at) values (k, v, now())
     on conflict (key) do update set value = excluded.value, updated_at = now();
+    if old is distinct from v and not exists (
+      select 1 from public.trip_chat c
+      where c.kind = 'sys' and c.who = w and c.body = k and c.at > now() - interval '10 minutes'
+    ) then
+      insert into public.trip_chat (kind, who, body) values ('sys', w, k);
+    end if;
   end loop;
   return true;
+end
+$fn$;
+
+-- 채팅 읽기 : after_id 보다 뒤에 올라온 글 (처음에는 최근 200개). 비밀번호가 틀리면 null
+create or replace function public.trip_chat_list(pw text, after_id bigint default 0) returns jsonb
+language plpgsql stable security definer set search_path = public, extensions as $fn$
+begin
+  if not public.trip_check(pw) then
+    return null;
+  end if;
+  return (
+    select coalesce(jsonb_agg(to_jsonb(t) order by t.id), '[]'::jsonb)
+    from (
+      select c.id, c.kind, c.who, c.body, c.at from public.trip_chat c
+      where c.id > coalesce(after_id, 0) order by c.id desc limit 200
+    ) t
+  );
+end
+$fn$;
+
+-- 채팅 쓰기 : 이름 1~20자, 글 1~500자. 올라간 글 번호를 돌려주고, 비밀번호가 틀리면 null
+create or replace function public.trip_chat_send(pw text, nick text, msg text) returns bigint
+language plpgsql security definer set search_path = public, extensions as $fn$
+declare
+  w   text := btrim(coalesce(nick, ''));
+  b   text := btrim(coalesce(msg, ''));
+  nid bigint;
+begin
+  if not public.trip_check(pw) then
+    return null;
+  end if;
+  if length(w) < 1 or length(w) > 20 or length(b) < 1 or length(b) > 500 then
+    raise exception 'bad message';
+  end if;
+  insert into public.trip_chat (kind, who, body) values ('msg', w, b) returning id into nid;
+  return nid;
 end
 $fn$;
 
@@ -69,8 +128,10 @@ end
 $fn$;
 
 revoke execute on function public.trip_set_password(text) from public, anon, authenticated;
-revoke execute on function public.trip_check(text), public.trip_save(text, jsonb) from public;
-grant execute on function public.trip_check(text), public.trip_save(text, jsonb) to anon, authenticated;
+revoke execute on function public.trip_check(text), public.trip_save(text, jsonb, text),
+  public.trip_chat_list(text, bigint), public.trip_chat_send(text, text, text) from public;
+grant execute on function public.trip_check(text), public.trip_save(text, jsonb, text),
+  public.trip_chat_list(text, bigint), public.trip_chat_send(text, text, text) to anon, authenticated;
 
 -- 지금까지의 일정·장소 (trip-data.js v1796880854143 기준)
 insert into public.trip_data (key, value) values
