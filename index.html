@@ -432,9 +432,12 @@ a.lrow:hover{border-color:var(--day)}
 .lrow span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lrow em{font-style:normal;font-size:10.5px;font-weight:800;color:var(--teal);margin-left:5px}
 .fh[hidden]{display:none}
-/* 지도 : 후보 장소 (일정 하나에 위치가 여러 개일 때) — 동선에서 빠지고 속이 빈 핀으로 표시 */
+/* 지도 : 후보 장소 (일정 하나에 위치가 여러 개일 때) — 같은 번호를 쓰는 속이 빈 핀. 하나를 고르면 나머지는 검은 핀 */
 .mkr.alt{background:#fff!important;border-color:var(--c);color:var(--c)}
+.mkr.off{background:#1b1917!important;border-color:#8a8580;color:#fff}
 .stop.alt .n{background:transparent;color:var(--c,var(--day));border:1.5px dashed var(--c,var(--day))}
+.stop.off .n{background:#1b1917;color:#fff}
+.stop.off .nm{opacity:.5}
 .ev.hl .card{border-color:var(--day);box-shadow:0 0 0 3px color-mix(in srgb,var(--day) 35%,transparent)}
 .psel{margin-top:9px}
 .psel[hidden]{display:none}
@@ -1379,7 +1382,7 @@ footer p{font-size:12px;color:var(--text-3)}
   function orderKey(S){return S.map(function(c){return c.ev.map(function(e){return e.id;}).join(',');}).join('|');}
 
   /* 위치 : 일정의 ps = 지도에 등록된 장소 id 목록. 장소 자체(이름·좌표)는 지도 쪽 데이터 하나만 씁니다.
-     2개 이상이면 '후보'로 보고, 지도에서는 동선에 넣지 않고 후보 핀으로만 보여줍니다. */
+     2개 이상이면 '후보'로 보고, 지도에서는 같은 번호의 후보 핀으로 함께 이어서 보여줍니다. */
   function placeOf(id){ var m=window.__fkMap; return (id && m)? m.get(id) : null; }
   function placesOf(e){ return (e.ps||[]).map(placeOf).filter(function(p){return p;}); }
   /* 구글맵 링크·좌표 → {lat,lng,name}. 짧은 공유 링크에는 좌표가 없어 읽지 못합니다 */
@@ -1690,7 +1693,7 @@ footer p{font-size:12px;color:var(--text-3)}
         '<button type="button" class="btn s sm" data-ladd>추가</button></div>'+
         '<p class="fh">'+G_HINT+'</p></div>'+
       '<div class="psel"><select name="p"></select></div>'+
-      '<p class="fh lh" hidden>위치가 2개 이상이면 후보로 표시되고, 지도 동선(선·거리)에는 들어가지 않습니다. 하나만 남기면 동선에 들어갑니다.</p></div>'+
+      '<p class="fh lh" hidden>위치가 2개 이상이면 후보로 표시되고, 지도에서는 같은 번호로 모두 이어집니다. 지도에서 후보 하나를 누르면 그곳만 동선에 남습니다.</p></div>'+
       '<div class="fd"><label>설명</label><textarea name="ds"></textarea></div>'+
       '<div class="fd"><label>메모</label><textarea name="nt"></textarea>'+
       '<label class="fc"><input type="checkbox" name="w"> 주의 메모로 표시</label></div>'+actions(!!pos);
@@ -2009,7 +2012,7 @@ footer p{font-size:12px;color:var(--text-3)}
   var TDP=window.TRIP_DATA && window.TRIP_DATA.places;
   var DEFAULT=(Array.isArray(TDP) && TDP.length)? TDP : DEFAULT0;
 
-  var places, cur=-1, map, layer, built=false, gReady=false, markerIdx={}, focusIds=null, seq=0;
+  var places, cur=-1, map, layer, built=false, gReady=false, markerIdx={}, focusIds=null, seq=0, keepView=false, candOf={};
   /* pdraft = 끌어서(또는 거리순 정리로) 바꿨지만 아직 저장 안 한 순서. 지도·목록은 이 순서로 미리 보여주고 [저장]을 눌러야 반영 */
   var pdraft=null;
   var GRIP='<svg width="10" height="16" viewBox="0 0 10 16" fill="currentColor"><circle cx="2" cy="2" r="1.5"/><circle cx="8" cy="2" r="1.5"/>'+
@@ -2033,9 +2036,34 @@ footer p{font-size:12px;color:var(--text-3)}
   function newId(){ return 'u'+Date.now().toString(36)+(seq++); }
   function byId(id){ for(var i=0;i<places.length;i++) if(places[i].id===id) return places[i]; return null; }
   function evLinks(){ return window.__fkSched? window.__fkSched.links() : {}; }
-  /* 후보 장소 : 연결된 일정이 전부 '위치 여러 개'인 일정일 때. 동선(번호·선·거리)에서 빠집니다 */
+  /* 후보 장소 : 연결된 일정이 전부 '위치 여러 개'인 일정일 때.
+     같은 일정의 후보들은 동선에서 한 칸을 같이 씁니다 (같은 번호, 앞뒤 장소와 모두 이어짐).
+     지도나 목록에서 후보 하나를 누르면 그 후보만 켜지고(pick) 나머지는 검게 꺼집니다. 다시 누르면 전부 켜짐.
+     pick = { 일정(일차|id) : 고른 장소 id } — 이 기기에만 남습니다 (os1-pick) */
+  var pick={};
+  try{ pick=JSON.parse(localStorage.getItem('os1-pick'))||{}; }catch(e){ pick={}; }
   function isCand(p,LK){ var l=LK[p.id]; return !!(l && l.length && l.every(function(x){return x.alt;})); }
-  function route(L0,LK){ return L0.filter(function(p){return !isCand(p,LK);}); }
+  function slots(L0,LK){
+    var S=[], G={};
+    L0.forEach(function(p){
+      if(!isCand(p,LK)){ S.push({d:p.d,ps:[p],on:p}); return; }
+      var x=LK[p.id][0], gid=x.d+'|'+x.id, k=p.d+'#'+gid;
+      if(G[k]) G[k].ps.push(p); else S.push(G[k]={d:p.d,gid:gid,ps:[p],on:null});
+    });
+    S.forEach(function(s){ if(s.gid) s.on=s.ps.filter(function(p){return p.id===pick[s.gid];})[0]||null; });
+    return S;
+  }
+  /* 거리·구간·구글 길찾기에 쓰는 한 줄 동선 : 후보 칸은 고른 후보, 아직 안 골랐으면 첫 후보 */
+  function route(L0,LK){ return slots(L0,LK).map(function(s){return s.on||s.ps[0];}); }
+  function choose(p,gid,pop){
+    if(pick[gid]===p.id) delete pick[gid]; else pick[gid]=p.id;
+    try{localStorage.setItem('os1-pick',JSON.stringify(pick));}catch(e){}
+    var box=document.getElementById('stops'), top=box.scrollTop;
+    keepView=true; render(); keepView=false;
+    box.scrollTop=top;                                           /* 목록은 보던 자리 그대로 */
+    var mk=markerIdx[ckey(p)];
+    if(pop && mk) mk.openPopup();                                /* 핀을 눌렀을 때 : 다시 그려진 핀의 말풍선을 다시 엶 */
+  }
   function save(){
     try{localStorage.setItem('os1-places',JSON.stringify(places));}catch(e){}
     share();
@@ -2146,18 +2174,28 @@ footer p{font-size:12px;color:var(--text-3)}
     if(!initMap()) return;
     layer.clearLayers();
     markerIdx={};
-    var L0=list(), LK=evLinks(), R0=route(L0,LK), byDay={}, order=[], num={};
-    R0.forEach(function(p){ if(!byDay[p.d]){byDay[p.d]=[];order.push(p.d);} byDay[p.d].push(p); });
+    var L0=list(), LK=evLinks(), S=slots(L0,LK), R0=S.map(function(s){return s.on||s.ps[0];}), num={}, st={};
+    var cnt={}, prev={}, chain={};
+    function ll(p){ return [p.lat,p.lng]; }
+    function line(pts,d){ if(pts && pts.length>1) L.polyline(pts,{color:colorOf(+d),weight:3.5,opacity:.8,dashArray:'8 8'}).addTo(layer); }
+    candOf={};
 
-    /* 1) 경로선 + 일자별 순번 부여 (후보 장소는 순번 없음) */
-    order.forEach(function(d){
-      var g=byDay[d], c=colorOf(+d);
-      if(g.length>1){
-        L.polyline(g.map(function(p){return [p.lat,p.lng];}),
-          {color:c,weight:3.5,opacity:.8,dashArray:'8 8'}).addTo(layer);
+    /* 1) 일자별 순번 + 경로선. 후보 칸은 켜져 있는 후보 전부를 앞뒤 장소와 잇습니다 (하나를 골랐으면 그 후보만) */
+    S.forEach(function(s){
+      var act= s.on? [s.on] : s.ps, pv=prev[s.d], n=cnt[s.d]=(cnt[s.d]||0)+1;
+      s.ps.forEach(function(p){
+        num[p.id]=n;
+        if(s.gid){ candOf[p.id]=s.gid; st[p.id]= !s.on? 'alt' : s.on===p? 'on' : 'off'; }
+      });
+      if(pv && pv.length===1 && act.length===1) chain[s.d].push(ll(act[0]));
+      else{
+        line(chain[s.d],s.d);
+        if(pv) pv.forEach(function(a){ act.forEach(function(b){ line([ll(a),ll(b)],s.d); }); });
+        chain[s.d]= act.length===1? [ll(act[0])] : null;
       }
-      g.forEach(function(p,i){ num[p.id]=i+1; });
+      prev[s.d]=act;
     });
+    for(var cd in chain) line(chain[cd],cd);
     var entries=L0.map(function(p){ return {p:p,n:num[p.id]||0}; });
 
     /* 2) 같은 좌표에 겹치는 지점은 핀 하나로 합치기
@@ -2171,7 +2209,8 @@ footer p{font-size:12px;color:var(--text-3)}
 
     keys.forEach(function(k){
       var g=groups[k], p0=g[0].p, multi=g.length>1;
-      var g1=g.filter(function(e){return e.n;})[0];                /* 동선에 든 방문이 하나도 없으면 후보 핀 */
+      var cands=g.filter(function(e){return st[e.p.id];});          /* 전부 후보면 후보 핀 (고르기 전 = 속이 빈 핀, 꺼진 후보 = 검은 핀) */
+      var ps= cands.length===g.length? st[g[0].p.id] : '';
 
       /* 여러 날에 걸쳐 겹치면 해당 날짜 색을 띠처럼 나눠서 표시 */
       var cols=[];
@@ -2182,49 +2221,52 @@ footer p{font-size:12px;color:var(--text-3)}
                }).join(',')+')';
 
       var icon=L.divIcon({className:'',iconSize:[30,30],iconAnchor:[15,15],
-        html:'<div class="mwrap"><div class="mkr'+(g1?'':' alt')+'" style="background:'+bg+';--c:'+cols[0]+'"><span>'+(g1?g1.n:'?')+'</span></div>'+
+        html:'<div class="mwrap"><div class="mkr'+(ps==='alt'?' alt':ps==='off'?' off':'')+'" style="background:'+bg+';--c:'+cols[0]+'"><span>'+g[0].n+'</span></div>'+
              (multi?'<div class="mbadge">+'+(g.length-1)+'</div>':'')+'</div>'});
 
       var rows=g.map(function(e){
         return '<span class="pv"><i style="background:'+colorOf(e.p.d)+'"></i>'+
-               'DAY '+e.p.d+' · '+(e.n? e.n+'번째' : '후보')+
+               'DAY '+e.p.d+' · '+e.n+'번째'+(st[e.p.id]? ' · 후보' : '')+
                (e.p.n!==p0.n ? ' — '+esc(e.p.n) : '')+
                (LK[e.p.id]||[]).map(function(x){
                  return '<a href="#" data-ev="'+esc(x.d+'|'+x.id)+'">🗓 '+evTxt(x)+'</a>';
                }).join('')+'</span>';
       }).join('');
 
-      var m=L.marker([p0.lat,p0.lng],{icon:icon,title:p0.n,zIndexOffset:multi?1000:0}).addTo(layer)
+      var m=L.marker([p0.lat,p0.lng],{icon:icon,title:p0.n,zIndexOffset:multi?1000:ps==='off'?-1000:0}).addTo(layer)
         .bindPopup('<b>'+p0.ic+' '+esc(p0.n)+'</b>'+
                    (multi?'<div class="pvn">이 위치를 '+g.length+'번 지납니다</div>':'')+
                    '<div class="pvl">'+rows+'</div>'+
                    '<a href="'+gSearch(p0)+'" target="_blank" rel="noopener">구글맵에서 열기 ↗</a>');
+      if(cands.length) m.on('click',function(){ choose(cands[0].p,candOf[cands[0].p.id],true); });   /* 후보 핀을 누르면 그 후보만 켬 */
       markerIdx[k]=m;
     });
 
     var fps=(focusIds||[]).map(byId).filter(function(p){return p;}), fm=fps.length===1 && markerIdx[ckey(fps[0])];
-    if(fm){                                                      /* 일정 카드에서 넘어온 경우 : 그 장소를 바로 보여줌 */
+    if(keepView){                                                /* 후보를 고른 경우 : 보던 화면 그대로 */
+    }else if(fm){                                                      /* 일정 카드에서 넘어온 경우 : 그 장소를 바로 보여줌 */
       map.setView([fps[0].lat,fps[0].lng],15,{animate:false}); fm.openPopup();
     }else if(fps.length>1){                                      /* 후보가 여러 곳이면 전부 보이게 */
       map.fitBounds(L.latLngBounds(fps.map(function(p){return [p.lat,p.lng];})),{padding:[70,70],maxZoom:16,animate:false});
     }else if(L0.length){
       map.fitBounds(L.latLngBounds(L0.map(function(p){return [p.lat,p.lng];})),{padding:[44,44],maxZoom:14});
     }
-    renderStops(L0,LK,num); renderLegs(R0); renderInfo(R0,L0.length-R0.length);
+    renderStops(L0,LK,num,st); renderLegs(R0); renderInfo(R0,Object.keys(st).length);
     if(gReady) fillTransit(R0);
     document.getElementById('pbar').hidden=!pdraft;
   }
 
-  function renderStops(L0,LK,num){
+  function renderStops(L0,LK,num,st){
     var el=document.getElementById('stops');
     if(!L0.length){el.innerHTML='<li class="stop"><span class="nm">등록된 장소가 없습니다</span></li>';return;}
     el.innerHTML='';
     L0.forEach(function(p){
       var li=document.createElement('li');
-      li.className='stop'+(num[p.id]?'':' alt'); li.style.setProperty('--c',colorOf(p.d));
+      var ps=st[p.id]||'';
+      li.className='stop'+(ps==='alt'?' alt':ps==='off'?' off':''); li.style.setProperty('--c',colorOf(p.d));
       li._p=p;
-      li.innerHTML='<div class="grip" title="끌어서 순서 변경">'+GRIP+'</div><div class="n">'+(num[p.id]||'?')+'</div>'+
-        '<div class="nm">'+p.ic+' '+esc(p.n)+'<small>DAY '+p.d+(num[p.id]?'':' · 후보 (동선 제외)')+'</small>'+
+      li.innerHTML='<div class="grip" title="끌어서 순서 변경">'+GRIP+'</div><div class="n">'+num[p.id]+'</div>'+
+        '<div class="nm">'+p.ic+' '+esc(p.n)+'<small>DAY '+p.d+(ps? ' · 후보'+(ps==='on'?' (선택)':'') : '')+'</small>'+
         (LK[p.id]||[]).map(function(x){
           return '<button class="evl" data-ev="'+esc(x.d+'|'+x.id)+'" title="일정에서 보기">🗓 '+evTxt(x)+'</button>';
         }).join('')+'</div>'+
@@ -2238,10 +2280,10 @@ footer p{font-size:12px;color:var(--text-3)}
           if(pdraft){ pdraft.splice(pdraft.indexOf(p),1); setDraft(pdraft); }
           save();render();toast('삭제했습니다');return;
         }
+        if(ps) choose(p,candOf[p.id],false);                         /* 후보를 누르면 그 후보만 켬 (목록은 다시 그려짐) */
         if(map){
           map.setView([p.lat,p.lng],15,{animate:true});
-          var mk=markerIdx[ckey(p)];
-          if(mk) setTimeout(function(){mk.openPopup();},260);
+          setTimeout(function(){ var mk=markerIdx[ckey(p)]; if(mk) mk.openPopup(); },260);
         }
       });
       el.appendChild(li);
