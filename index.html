@@ -366,7 +366,6 @@ a.btn{display:inline-flex;align-items:center;line-height:normal;text-decoration:
 body.dragging{user-select:none;-webkit-user-select:none}
 body.dragging,body.dragging .card,body.dragging .grip{cursor:grabbing}
 .btn:disabled{opacity:.35;cursor:default;pointer-events:none}
-.sfoot{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-top:18px}
 .sbar{position:sticky;bottom:76px;z-index:160;display:flex;justify-content:center;margin-top:14px;pointer-events:none}
 .sbar-in{pointer-events:auto;display:flex;align-items:center;gap:8px;padding:7px 8px 7px 18px;border-radius:999px;
   background:var(--surface);border:1.5px solid var(--day);box-shadow:var(--sh2);
@@ -449,8 +448,8 @@ a.lrow:hover{border-color:var(--day)}
 .fh.ok{color:var(--teal);font-weight:700}
 .fh.err{color:var(--red);font-weight:700}
 /* 잠금(보기 전용) : 비밀번호로 풀기 전에는 편집 도구를 감춤 */
-body.locked .grip,body.locked .chap .eb,body.locked .tl .add,body.locked .sfoot,body.locked .sbar,
-body.locked #btnOpt,body.locked #btnReset,body.locked #btnExp,body.locked .addbox,body.locked .stop .act,
+body.locked .grip,body.locked .chap .eb,body.locked .tl .add,body.locked .sbar,
+body.locked #btnOpt,body.locked .addbox,body.locked .stop .act,
 body.locked #pbar{display:none!important}
 body.locked .card{cursor:default}
 .stop .nm .evl{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:inherit;
@@ -572,7 +571,7 @@ footer p{font-size:12px;color:var(--text-3)}
   .ev{opacity:1;transform:none}
 }
 @media print{
-  .nav,.pager,.top,.bg,.orb,.grain,.eb,.mapb,.tl .add,.mdl,.grip,.sfoot,.sbar,.chatfab,.chat{display:none!important}
+  .nav,.pager,.top,.bg,.orb,.grain,.eb,.mapb,.tl .add,.mdl,.grip,.sbar,.chatfab,.chat{display:none!important}
   .page{display:block!important}
   .ev{opacity:1!important;transform:none!important}
   body{background:#fff}
@@ -1112,8 +1111,6 @@ footer p{font-size:12px;color:var(--text-3)}
     <div class="mtools">
       <button class="btn s sm" id="btnOpt">⚡ 거리순 동선 정리</button>
       <button class="btn s sm" id="btnGm">🗺 구글맵 전체 경로</button>
-      <button class="btn s sm" id="btnReset">↺ 기본값</button>
-      <button class="btn s sm" id="btnExp">⬇ 내보내기</button>
     </div>
   </div>
 
@@ -1233,7 +1230,7 @@ footer p{font-size:12px;color:var(--text-3)}
   <form class="chat-f" id="chatForm" autocomplete="off"><input type="text" name="m" maxlength="500" placeholder="메시지" enterkeyhint="send"><button type="submit" class="btn p sm">보내기</button></form>
 </section>
 
-<!-- 일정·장소 데이터 : 페이지의 [내보내기]로 만든 파일. 없어도 동작합니다 -->
+<!-- 일정·장소 예비본 : 공유 DB에 연결되지 않고 이 기기에 받아 둔 내용도 없을 때만 쓰입니다. 없어도 동작합니다 -->
 <script src="trip-data.js"></script>
 <script>
 (function(){
@@ -1323,8 +1320,7 @@ footer p{font-size:12px;color:var(--text-3)}
   /* ---- 일정 추가 · 수정 · 삭제 · 순서 변경 ----
      HTML에 적힌 일정을 데이터로 읽어 다시 그립니다. 고친 날짜는 localStorage(os1-sched-d{일})에 저장되고
      공유 DB에도 올라갑니다(맨 아래 '공유 저장'). 저장된 날짜는 HTML 대신 저장본을 씁니다. 굵은 글씨는 **이렇게** 적습니다.
-     순서는 카드를 끌어서 바꾸며, 바꾼 순서는 초안(draft)으로만 있다가 [저장]을 눌러야 반영됩니다.
-     [기본값으로 되돌리기]는 그날 일정을 HTML 원본으로 되돌립니다. */
+     순서는 카드를 끌어서 바꾸며, 바꾼 순서는 초안(draft)으로만 있다가 [저장]을 눌러야 반영됩니다. */
   /* 카테고리 : [키, 이름, 아이콘, 태그 색]. 일정 아이콘은 카테고리로만 정해집니다 */
   var CATS=[['move','이동','🚃','t-move'],['food','밥','🍚','t-food'],['drink','술','🍺','t-night'],['dessert','디저트','🍰','t-rest'],
             ['see','관광','📸','t-see'],['shop','쇼핑','🛍','t-shop'],['stay','숙소','🏠','t-stay']];
@@ -1333,7 +1329,7 @@ footer p{font-size:12px;color:var(--text-3)}
   var MAPI='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">'+
            '<path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg>';
   /* defs=HTML 원본, sched=반영된 일정, draft=끌어서 바꿨지만 아직 저장 안 한 순서 */
-  var defs={}, sched={}, draft={}, custom={}, boxes={}, dayPage={};
+  var defs={}, sched={}, draft={}, boxes={}, dayPage={};
 
   function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
   function fmt(s){return esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>');}
@@ -1404,7 +1400,7 @@ footer p{font-size:12px;color:var(--text-3)}
 
   function isDone(id){try{return localStorage.getItem('os1-'+id)==='1';}catch(e){return false;}}
   function setDone(id,v){try{localStorage.setItem('os1-'+id,v?'1':'0');}catch(e){}}
-  function saveDay(d){custom[d]=true; try{localStorage.setItem('os1-sched-d'+d,JSON.stringify(sched[d]));}catch(e){} share('d'+d);}
+  function saveDay(d){try{localStorage.setItem('os1-sched-d'+d,JSON.stringify(sched[d]));}catch(e){} share('d'+d);}
   function loadDay(d){
     try{
       var s=JSON.parse(localStorage.getItem('os1-sched-d'+d));
@@ -1458,8 +1454,6 @@ footer p{font-size:12px;color:var(--text-3)}
       });
       h+='<li class="add"><button class="addev" data-add="'+ci+'">＋ 일정 추가</button></li></ul>';
     });
-    h+='<div class="sfoot"><button class="btn s sm" data-export title="일정·장소 전체를 trip-data.js 파일로 백업">⬇ 내보내기</button>'+
-       '<button class="btn s sm" data-reset'+(custom[d]||draft[d]?'':' disabled')+'>↺ 기본값으로 되돌리기</button></div>';
     if(draft[d]) h+='<div class="sbar"><div class="sbar-in"><span>순서를 바꿨습니다 · 아직 저장 전</span>'+
       '<button class="btn s sm" data-ocancel>취소</button><button class="btn p sm" data-osave>저장</button></div></div>';
     boxes[d].innerHTML=h;
@@ -1501,22 +1495,6 @@ footer p{font-size:12px;color:var(--text-3)}
     var after=pseq(d), a={}, b={};
     after.forEach(function(id){a[id]=1;}); before.forEach(function(id){b[id]=1;});
     if(before.filter(function(id){return a[id];}).join()!==after.filter(function(id){return b[id];}).join()) M.follow(d,after);
-  }
-
-  function resetDay(d){
-    if(!confirm('DAY '+d+' 일정을 기본값으로 되돌릴까요?\n직접 추가·수정한 내용과 바꾼 순서가 모두 지워집니다.')) return;
-    var keep={};
-    defs[d].forEach(function(c){c.ev.forEach(function(e){keep[e.id]=1;});});
-    sched[d].forEach(function(c){c.ev.forEach(function(e){          /* 직접 추가했던 일정의 체크 기록 정리 */
-      if(!keep[e.id]) try{localStorage.removeItem('os1-'+e.id);}catch(x){}
-    });});
-    var b=pseq(d);
-    sched[d]=clone(defs[d]); draft[d]=null; custom[d]=false;
-    try{localStorage.removeItem('os1-sched-d'+d);}catch(e){}
-    share('d'+d);
-    syncMap(d,b);
-    if(window.__fkMap) window.__fkMap.prune();
-    draw(d);
   }
 
   /* ---- 끌어서 순서 바꾸기 ----
@@ -1786,7 +1764,7 @@ footer p{font-size:12px;color:var(--text-3)}
       defs[d].forEach(function(c){ c.ev.forEach(function(e){ norm(e); if(!Array.isArray(e.ps)) e.ps=[]; }); });
     }
     var saved=loadDay(d);
-    custom[d]=!!saved; draft[d]=null;
+    draft[d]=null;
     if(saved){                                    /* 위치 연결이 생기기 전 저장본 : 기본 일정은 기본 연결을 이어받음 */
       var dp={};
       defs[d].forEach(function(c){c.ev.forEach(function(e){dp[e.id]=e.ps;});});
@@ -1803,8 +1781,6 @@ footer p{font-size:12px;color:var(--text-3)}
       var t=e.target;
       if(t.hasAttribute('data-add')){ openEv(d,+t.getAttribute('data-add'),null); return; }
       if(t.hasAttribute('data-ec')){ openChap(d,+t.getAttribute('data-ec')); return; }
-      if(t.hasAttribute('data-reset')){ resetDay(d); return; }
-      if(t.hasAttribute('data-export')){ exportData(); return; }
       if(t.hasAttribute('data-ocancel')){ draft[d]=null; draw(d); return; }
       if(t.hasAttribute('data-osave')){ if(draft[d]){ var b=pseq(d); sched[d]=draft[d]; draft[d]=null; saveDay(d); syncMap(d,b); draw(d); } return; }
       var li=t.closest('.ev'); if(!li) return;
@@ -1830,37 +1806,7 @@ footer p{font-size:12px;color:var(--text-3)}
   });
 
   /* 지도 쪽에서 쓰는 창구 : 장소가 바뀌면 다시 그리기 / 장소별 연결된 일정 / 일정으로 이동 */
-  /* ---- 내보내기 : 지금 반영된 일정·장소 전체를 trip-data.js 로 저장 (백업) ----
-     저장소의 trip-data.js 를 이 파일로 덮어쓰고 푸시하면, 공유 DB에 연결되지 않을 때 보이는 예비본이 바뀝니다. */
-  function exportData(){
-    var M=window.__fkMap, d, pend=!!(M && M.pending());
-    for(d in draft) if(draft[d]) pend=true;
-    if(pend && !confirm('저장하지 않은 순서 변경은 내보내기에 들어가지 않습니다. 계속할까요?')) return;
-    var v=String(Date.now()), data={v:v, sched:{}, places:M? M.all() : []};
-    for(d in sched) data.sched[d]=sched[d];
-    var txt='/* 일정·장소 데이터 — 페이지의 [내보내기]로 만든 백업입니다.\n'+
-            '   저장소의 trip-data.js 를 이 파일로 덮어쓰고 푸시하면, 공유 DB에 연결되지 않을 때 이 내용이 보입니다. */\n'+
-            'window.TRIP_DATA='+JSON.stringify(data,null,1)+';\n';
-    var done=function(msg){ if(M) M.toast(msg); };
-    var dl=function(){
-      var a=document.createElement('a');
-      a.href=URL.createObjectURL(new Blob([txt],{type:'text/javascript'}));
-      a.download='trip-data.js';
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
-      done('trip-data.js 백업 파일을 내려받았습니다');
-    };
-    if(window.showSaveFilePicker){                              /* 저장 위치를 고를 수 있는 브라우저 : 저장소 폴더에 바로 저장 */
-      window.showSaveFilePicker({suggestedName:'trip-data.js',types:[{description:'JavaScript',accept:{'text/javascript':['.js']}}]})
-        .then(function(fh){ return fh.createWritable(); })
-        .then(function(w){ return w.write(txt).then(function(){ return w.close(); }); })
-        .then(function(){ done('trip-data.js 로 백업했습니다'); })
-        .catch(function(e){ if(!e || e.name!=='AbortError') dl(); });
-    }else dl();
-  }
-
   window.__fkSched={
-    exportData:exportData,
     /* 공유 저장 쪽에서 쓰는 창구 */
     getDay:function(d){ return sched[d]; },
     days:function(){ return Object.keys(boxes); },
@@ -1869,7 +1815,7 @@ footer p{font-size:12px;color:var(--text-3)}
       if(!boxes[d] || !A.length || !A.every(function(c){return c && Array.isArray(c.ev);})) return false;
       A=clone(A);
       A.forEach(function(c){ c.ev.forEach(function(e){ norm(e); if(!Array.isArray(e.ps)) e.ps=[]; }); });
-      sched[d]=A; draft[d]=null; custom[d]=true;
+      sched[d]=A; draft[d]=null;
       try{localStorage.setItem('os1-sched-d'+d,JSON.stringify(A));}catch(e){}
       return true;
     },
@@ -2484,16 +2430,6 @@ footer p{font-size:12px;color:var(--text-3)}
     buildTabs();
     document.getElementById('btnOpt').addEventListener('click',optimize);
     document.getElementById('btnGm').addEventListener('click',gAll);
-    document.getElementById('btnReset').addEventListener('click',function(){
-      try{localStorage.removeItem('os1-places');}catch(e){}
-      var LK=evLinks(), old=places, kept=0;
-      pdraft=null;
-      load();
-      old.forEach(function(p){ if(LK[p.id] && !byId(p.id)){ places.push(p); kept++; } });   /* 일정에 연결된 장소는 남김 */
-      if(kept){ places.sort(function(a,b){return a.d-b.d;}); save(); }
-      else{ share(); if(window.__fkSched) window.__fkSched.redraw(); }
-      render(); toast('기본 일정 동선으로 되돌렸습니다');
-    });
     document.getElementById('stops').addEventListener('pointerdown',sDown);
     document.addEventListener('keydown',function(e){ if(e.key==='Escape' && sd && sd.on) sEnd(false); });
     document.getElementById('pCancel').addEventListener('click',function(){ pdraft=null; render(); });
@@ -2501,7 +2437,6 @@ footer p{font-size:12px;color:var(--text-3)}
       if(!pdraft) return;
       places=pdraft; pdraft=null; save(); render(); toast('순서를 저장했습니다');
     });
-    document.getElementById('btnExp').addEventListener('click',function(){ if(window.__fkSched) window.__fkSched.exportData(); });
     document.getElementById('btnSearch').addEventListener('click',doSearch);
     document.getElementById('q').addEventListener('keydown',function(e){ if(e.key==='Enter') doSearch(); });
     render();
