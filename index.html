@@ -481,7 +481,7 @@ body.dragging .stop{cursor:grabbing}
   opacity:0;pointer-events:none;transform:translateY(8px);transition:all .3s}
 .top.show{opacity:1;pointer-events:auto;transform:none}
 
-/* ============ 채팅 (잠금을 푼 사람만) ============ */
+/* ============ 채팅 (버튼은 항상 보이고, 창은 잠금을 푼 사람만) ============ */
 .chatfab{position:fixed;right:18px;bottom:18px;width:50px;height:50px;border-radius:50%;border:none;cursor:pointer;z-index:175;
   display:grid;place-items:center;background:linear-gradient(135deg,var(--day),var(--orange));color:#fff;box-shadow:var(--sh2);
   transition:transform .2s}
@@ -521,7 +521,7 @@ body.dragging .stop{cursor:grabbing}
   border:1px solid var(--line-2);background:var(--surface-2);color:var(--text);outline:none;transition:border-color .2s}
 .chat-f input:focus{border-color:var(--day)}
 .chat-f .btn{flex:0 0 auto;white-space:nowrap}
-body.locked .chatfab,body.locked .chat{display:none!important}
+body.locked .chat{display:none!important}
 
 footer{text-align:center;padding:40px 0 10px;border-top:1px solid var(--line);margin-top:54px}
 footer .jp{font-family:'Shippori Mincho',serif;font-size:19px;font-weight:800;color:var(--text-2);letter-spacing:.28em;margin-bottom:7px}
@@ -559,7 +559,7 @@ footer p{font-size:12px;color:var(--text-3)}
   .sbar-in{padding-left:14px;font-size:12px}
   .fd input[type=text],.fd input[type=password],.fd input[type=time],.fd select,.fd textarea{font-size:16px}
   .chatfab{bottom:76px}
-  body:not(.locked) .top{bottom:134px}
+  .top{bottom:134px}
   .chat{left:12px;right:12px;width:auto;bottom:calc(12px + var(--kb,0px));height:min(560px,calc(var(--vh,100vh) - 24px))}
   .chat-f input{font-size:16px}
 }
@@ -2654,10 +2654,11 @@ footer p{font-size:12px;color:var(--text-3)}
     lockB.title= on? '편집 잠금 풀기 (비밀번호)' : '편집 잠그기';
     if(on){ S.lock(); M.lock(); chatStop(); }
   }
-  function openPw(){
-    var f=S.modal('<h3>편집 잠금 풀기</h3>'+
+  function openPw(chat){                                           /* chat = 채팅 버튼으로 연 경우 : 풀리면 바로 채팅을 엶 */
+    var f=S.modal('<h3>'+(chat? '비밀번호를 입력하세요' : '편집 잠금 풀기')+'</h3>'+
       '<div class="fd"><label>비밀번호</label><input type="password" name="pw" autocomplete="current-password">'+
-      '<p class="fh">일정과 지도를 고치려면 비밀번호가 필요합니다. 한 번 풀면 이 기기에서는 다시 묻지 않습니다.</p></div>'+
+      '<p class="fh">'+(chat? '채팅은 비밀번호를 입력한 사람만 쓸 수 있습니다.' : '일정과 지도를 고치려면 비밀번호가 필요합니다.')+
+      ' 한 번 풀면 이 기기에서는 다시 묻지 않습니다.</p></div>'+
       '<div class="fa"><span class="sp"></span><button type="button" class="btn s sm" data-x>취소</button>'+
       '<button type="submit" class="btn p sm">확인</button></div>',
       function(){
@@ -2671,6 +2672,7 @@ footer p{font-size:12px;color:var(--text-3)}
           if(ok===true){
             PW=v; put('os1-pw',v);
             S.closeModal(); setLock(false); pull(); chatStart();
+            if(chat) openChat(true);
             M.toast('잠금을 풀었습니다 · 이제 수정할 수 있습니다');
           }else{
             h.className='fh err'; h.textContent='비밀번호가 맞지 않습니다.'; el.select();
@@ -2684,7 +2686,7 @@ footer p{font-size:12px;color:var(--text-3)}
     f.elements.pw.focus();
   }
   lockB.addEventListener('click',function(){
-    if(!PW){ openPw(); return; }
+    if(!PW){ openPw(false); return; }
     if((Object.keys(dirty).length || flying) && !confirm('아직 서버에 저장되지 않은 수정이 있습니다.\n지금 잠그면 그 수정은 사라집니다. 잠글까요?')) return;
     clearTimeout(timer); timer=0;
     dirty={}; keepDirty();
@@ -2692,7 +2694,7 @@ footer p{font-size:12px;color:var(--text-3)}
     M.toast('편집을 잠갔습니다');
   });
 
-  /* ---- 채팅 : 잠금을 푼 사람끼리. 글은 trip_chat_list / trip_chat_send 함수로만 오가고(비밀번호 확인),
+  /* ---- 채팅 : 잠금을 푼 사람끼리 (버튼은 늘 보이고, 잠겨 있으면 비밀번호부터 물음). 글은 trip_chat_list / trip_chat_send 함수로만 오가고(비밀번호 확인),
           실시간 신호(Realtime broadcast)는 "새 글 있음"만 알려 줍니다. 신호가 안 닿아도 30초마다 확인합니다.
           일정·장소가 저장되면 서버가 공지(sys)를 남기고, 공지를 받은 쪽은 일정도 새로 받아 옵니다.
           os1-name = 채팅 이름, os1-chat-read = 여기까지 읽음 ---- */
@@ -2850,7 +2852,7 @@ footer p{font-size:12px;color:var(--text-3)}
     if(on){ naming=!NAME; fit(); seen(); render(true); cin.focus(); }
     showBadge();
   }
-  fab.addEventListener('click',function(){ openChat(box.hidden); });
+  fab.addEventListener('click',function(){ if(!PW) openPw(true); else openChat(box.hidden); });
   document.getElementById('chatX').addEventListener('click',function(){ openChat(false); });
   whoB.addEventListener('click',function(){ naming=true; cin.value=NAME; render(); cin.focus(); cin.select(); });
   cform.addEventListener('submit',function(e){
